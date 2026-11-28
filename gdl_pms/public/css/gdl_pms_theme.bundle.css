@@ -336,14 +336,6 @@ body.gdl-pms-active .sidebar-item-container[data-link-to*="Office"] .sidebar-ite
     width: 100% !important;
 }
 
-/* Hide PMS Employee in sidebar for HR Admin */
-.gdl-pms-hr-dashboard-active .sidebar-item-container[data-public-name="PMS Employee"],
-.gdl-pms-hr-dashboard-active .sidebar-item-container[data-link-to="PMS Employee"],
-.gdl-pms-hr-dashboard-active .sidebar-item-container[item-name="PMS Employee"],
-.gdl-pms-hr-dashboard-active .sidebar-item-container[title="PMS Employee"] {
-    display: none !important;
-}
-
 /* Sidebar Normal State (Scoped to PMS) */
 body.gdl-pms-active .sidebar-item-container,
 body.gdl-pms-active .standard-sidebar-item,

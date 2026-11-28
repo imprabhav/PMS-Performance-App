@@ -108,7 +108,7 @@
             remove_sidebar_item('Grade Groups', 'PMS Grade Group');
             remove_sidebar_item('Manage Competencies', 'PMS Manage Competencies');
         }
-        if (roles.indexOf('PMS Employee') === -1) {
+        if (is_hr || roles.indexOf('PMS Employee') === -1) {
             remove_sidebar_item('PMS Employee', 'PMS Employee');
         }
         if (roles.indexOf('PMS Supervisor') === -1) {

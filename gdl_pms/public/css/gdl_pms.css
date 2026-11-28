@@ -985,14 +985,6 @@ body.gdl-pms-active .page-actions .custom-btn-group:has([data-view]) {
     display: none !important;
 }
 
-/* 4. Hide PMS Employee in sidebar for HR Admin */
-.gdl-pms-hr-dashboard-active .sidebar-item-container[data-public-name="PMS Employee"],
-.gdl-pms-hr-dashboard-active .sidebar-item-container[data-link-to="PMS Employee"],
-.gdl-pms-hr-dashboard-active .sidebar-item-container[item-name="PMS Employee"],
-.gdl-pms-hr-dashboard-active .sidebar-item-container[title="PMS Employee"] {
-    display: none !important;
-}
-
 /* ==========================================================================
    5. MODERN HERO HEADER CARD (APPROACH A - NO AVATARS)
    ========================================================================== */
