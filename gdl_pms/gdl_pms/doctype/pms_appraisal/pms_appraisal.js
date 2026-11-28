@@ -2254,16 +2254,23 @@ frappe.ui.form.on("PMS Appraisal", {
 		// Dynamic Evaluation of User Roles
 		let refresh_seq = (frm._pms_refresh_seq = (frm._pms_refresh_seq || 0) + 1);
 		const ensure_grid_headers = function() {
-			setTimeout(function() {
+			const check = function() {
 				if (!frm || !frm.doc) return;
 				["targets", "competencies"].forEach(fn => {
 					let g = frm.fields_dict[fn] && frm.fields_dict[fn].grid;
-					if (g && g.parent && $(g.parent).find(".grid-heading-row .grid-row").length === 0 && g.make_head) {
-						g.prevent_build = false;
-						g.make_head();
+					let $scope = g && (g.wrapper || $(g.parent));
+					if (g && $scope && $scope.length) {
+						let $head = $scope.find(".grid-heading-row");
+						if ($head.length && $head.find(".grid-row").length === 0 && g.make_head) {
+							g.prevent_build = false;
+							g.make_head();
+						}
 					}
 				});
-			}, 80);
+			};
+			setTimeout(check, 80);
+			setTimeout(check, 250);
+			setTimeout(check, 600);
 		};
 		const apply_role_ui = function(current_emp) {
 			frm._current_emp = current_emp;
