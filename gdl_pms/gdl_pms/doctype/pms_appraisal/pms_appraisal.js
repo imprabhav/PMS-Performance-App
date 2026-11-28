@@ -657,7 +657,8 @@ function rebuild_grid_columns(frm, grid_fieldname, child_doctype, col_configs, m
 		}
 	} catch(e){}
 
-	grid.user_defined_columns = null;
+	grid.user_defined_columns = [];
+	grid.setup_user_defined_columns = function() { this.user_defined_columns = []; };
 	if (!grid.column_disp_overrides) grid.column_disp_overrides = {};
 
 	// 2. Clear Frappe's docfield_copy cache so docfields are not locked to stale values
