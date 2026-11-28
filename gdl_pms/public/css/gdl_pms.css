@@ -948,8 +948,9 @@ body:has(.gdl-pms-dashboard-wrapper) .container,
 }
 
 /* Format competency and multiline definition in Competencies child table */
-[data-fieldname="competencies"] .grid-row [data-fieldname="definition"],
-[data-fieldname="competencies"] [data-fieldname="definition"] {
+[data-fieldname="competencies"] .grid-row [data-fieldname="definition"] .static-area,
+[data-fieldname="competencies"] [data-fieldname="definition"] .static-area,
+[data-fieldname="competencies"] [data-fieldname="definition"] .control-value {
     white-space: pre-wrap !important;
     line-height: 1.5 !important;
     font-size: 12px !important;
@@ -957,8 +958,9 @@ body:has(.gdl-pms-dashboard-wrapper) .container,
     word-break: break-word !important;
 }
 
-[data-fieldname="competencies"] .grid-row [data-fieldname="competency"],
-[data-fieldname="competencies"] [data-fieldname="competency"] {
+[data-fieldname="competencies"] .grid-row [data-fieldname="competency"] .static-area,
+[data-fieldname="competencies"] [data-fieldname="competency"] .static-area,
+[data-fieldname="competencies"] [data-fieldname="competency"] .control-value {
     font-weight: 600 !important;
     color: #1e293b !important;
     line-height: 1.4 !important;

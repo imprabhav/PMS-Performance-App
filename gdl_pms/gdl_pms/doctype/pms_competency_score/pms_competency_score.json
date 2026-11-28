@@ -58,7 +58,7 @@
    "fieldname": "self_remark",
    "fieldtype": "Small Text",
    "in_list_view": 1,
-   "label": "Self Score Remarks"
+   "label": "Self Remarks"
   },
   {
    "columns": 1,
