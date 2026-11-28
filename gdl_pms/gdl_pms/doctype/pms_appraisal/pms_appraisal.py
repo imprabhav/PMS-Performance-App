@@ -1264,11 +1264,13 @@ def approve_plan(docname, comment=None, targets=None):
     try:
         from gdl_pms.email_service import (
             notify_plan_approved,
+            notify_plan_supervisor_approved,
             notify_plan_submitted,
             notify_plan_approved_pending_agreement
         )
         from gdl_pms.notification_service import (
             notify_in_app_plan_approved,
+            notify_in_app_plan_supervisor_approved,
             notify_in_app_plan_forwarded_reviewer,
             notify_in_app_plan_approved_pending_agreement,
             _get_employee_user_id
@@ -1280,6 +1282,12 @@ def approve_plan(docname, comment=None, targets=None):
             rev_user = _get_employee_user_id(doc.reviewer_snapshot)
             if rev_user:
                 notify_in_app_plan_forwarded_reviewer(doc, rev_user)
+            emp_email = _get_employee_email(doc.employee)
+            if emp_email:
+                notify_plan_supervisor_approved(doc, emp_email)
+            emp_user = _get_employee_user_id(doc.employee)
+            if emp_user:
+                notify_in_app_plan_supervisor_approved(doc, emp_user)
         elif doc.plan_status == "Approved":
             emp_email = _get_employee_email(doc.employee)
             emp_user = _get_employee_user_id(doc.employee)

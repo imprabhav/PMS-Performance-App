@@ -491,6 +491,103 @@ def get_hr_dashboard_data():
                 "badge_class": "badge-rejected" if pc.status == "Open" else "badge-approved"
             })
 
+    # Current Year Performance Plans Status Summary
+    current_year = str(now_datetime().year)
+    raw_year_plans = frappe.db.get_all(
+        "PMS Appraisal",
+        filters={"calendar_year": current_year},
+        fields=[
+            "name",
+            "employee",
+            "employee_name",
+            "cycle",
+            "plan_status",
+            "supervisor_snapshot",
+            "reviewer_snapshot",
+            "modified",
+        ],
+        order_by="modified desc",
+        limit=200,
+    )
+
+    emp_ids = set()
+    cycle_ids = set()
+    for p in raw_year_plans:
+        if p.get("supervisor_snapshot"):
+            emp_ids.add(p.get("supervisor_snapshot"))
+        if p.get("reviewer_snapshot"):
+            emp_ids.add(p.get("reviewer_snapshot"))
+        if p.get("cycle"):
+            cycle_ids.add(p.get("cycle"))
+    emp_name_map = {}
+    if emp_ids:
+        for row in frappe.db.get_all(
+            "Employee",
+            filters={"name": ["in", list(emp_ids)]},
+            fields=["name", "employee_name"],
+        ):
+            emp_name_map[row.name] = row.employee_name or row.name
+    cycle_name_map = {}
+    if cycle_ids:
+        for row in frappe.db.get_all(
+            "PMS Appraisal Cycle",
+            filters={"name": ["in", list(cycle_ids)]},
+            fields=["name", "cycle_name"],
+        ):
+            cycle_name_map[row.name] = row.cycle_name or row.name
+
+    status_palette = [
+        ("Draft", "#94a3b8", "badge-draft"),
+        ("Pending Supervisor Approval", "#f59e0b", "badge-pending"),
+        ("Returned by Supervisor", "#ef4444", "badge-returned"),
+        ("Pending Reviewer Approval", "#3b82f6", "badge-inprogress"),
+        ("Returned by Reviewer", "#dc2626", "badge-returned"),
+        ("Approved", "#16a34a", "badge-approved"),
+        ("Amendment In Progress", "#8b5cf6", "badge-pending"),
+        ("Appraisal Open", "#0d9488", "badge-inprogress"),
+        ("Finalized & Locked", "#15803d", "badge-approved"),
+    ]
+    status_counts = {}
+    year_plans = []
+    for p in raw_year_plans:
+        st = p.get("plan_status") or "Draft"
+        status_counts[st] = status_counts.get(st, 0) + 1
+        year_plans.append({
+            "name": p.name,
+            "employee": p.get("employee") or "",
+            "employee_name": p.get("employee_name") or p.get("employee") or "Employee",
+            "cycle": p.get("cycle") or "",
+            "cycle_label": cycle_name_map.get(p.get("cycle"), p.get("cycle") or "—"),
+            "supervisor_name": emp_name_map.get(p.get("supervisor_snapshot"), p.get("supervisor_snapshot") or "—"),
+            "reviewer_name": emp_name_map.get(p.get("reviewer_snapshot"), p.get("reviewer_snapshot") or "—"),
+            "plan_status": st,
+            "badge_class": get_badge_class(st),
+        })
+
+    total_year_plans = len(year_plans)
+    status_breakdown = []
+    seen_statuses = set()
+    for st_name, st_color, st_badge in status_palette:
+        cnt = status_counts.get(st_name, 0)
+        seen_statuses.add(st_name)
+        if cnt > 0:
+            status_breakdown.append({
+                "status": st_name,
+                "count": cnt,
+                "pct": round((cnt / total_year_plans) * 100, 1) if total_year_plans else 0,
+                "color": st_color,
+                "badge_class": st_badge,
+            })
+    for st_name, cnt in status_counts.items():
+        if st_name not in seen_statuses and cnt > 0:
+            status_breakdown.append({
+                "status": st_name,
+                "count": cnt,
+                "pct": round((cnt / total_year_plans) * 100, 1) if total_year_plans else 0,
+                "color": "#64748b",
+                "badge_class": get_badge_class(st_name),
+            })
+
     return {
         "greeting": greeting,
         "user_email": user_doc.email,
@@ -502,7 +599,13 @@ def get_hr_dashboard_data():
             "pending_perc": pending_perc_count
         },
         "cycles": cycles,
-        "perc_cases": perc_cases
+        "perc_cases": perc_cases,
+        "current_year_plans": {
+            "year": current_year,
+            "total": total_year_plans,
+            "status_breakdown": status_breakdown,
+            "plans": year_plans,
+        },
     }
 
 def get_badge_class(status):

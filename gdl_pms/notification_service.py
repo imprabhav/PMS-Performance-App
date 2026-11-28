@@ -240,6 +240,43 @@ def notify_in_app_plan_approved(appraisal_doc, employee_user):
 	)
 
 
+def notify_in_app_plan_supervisor_approved(appraisal_doc, employee_user):
+	"""Supervisor approves plan and forwards to reviewer -> notify employee"""
+	title = f"Performance Plan Approved by Supervisor ({appraisal_doc.name})"
+	subject = f"Supervisor Approved: Performance Plan ({appraisal_doc.name})"
+	description = f"Your Performance Plan for cycle '{appraisal_doc.cycle_name or appraisal_doc.cycle}' has been approved by your Supervisor and forwarded to your Reviewer for final approval."
+	return send_in_app_notification(
+		for_user=employee_user,
+		title=title,
+		description=description,
+		document_type="PMS Appraisal",
+		document_name=appraisal_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
+def notify_in_app_amendment_approved(amendment_doc, employee_user, stage="final"):
+	"""Plan Amendment approved (by Supervisor or Reviewer) -> notify employee"""
+	if stage == "supervisor_forwarded":
+		title = f"Plan Amendment Approved by Supervisor ({amendment_doc.name})"
+		subject = f"Supervisor Approved: Plan Amendment ({amendment_doc.name})"
+		description = f"Your Plan Amendment ({amendment_doc.name}) has been approved by your Supervisor and forwarded to your Reviewer for final approval."
+	else:
+		title = f"Plan Amendment Approved ({amendment_doc.name})"
+		subject = f"Approved: Plan Amendment ({amendment_doc.name})"
+		description = f"Your Plan Amendment ({amendment_doc.name}) has been approved and applied to your Performance Plan."
+	return send_in_app_notification(
+		for_user=employee_user,
+		title=title,
+		description=description,
+		document_type="PMS Plan Amendment",
+		document_name=amendment_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
 def notify_in_app_plan_returned(appraisal_doc, employee_user, remark, returned_by_role="Supervisor"):
 	"""Plan returned -> notify employee"""
 	title = f"Performance Plan Returned by {returned_by_role}"

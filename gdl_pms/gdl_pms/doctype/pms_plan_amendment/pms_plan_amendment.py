@@ -208,6 +208,22 @@ def approve_amendment(docname, revised_targets=None):
         frappe.throw("This amendment is not pending your approval.")
 
     doc.save(ignore_permissions=True)
+
+    try:
+        from gdl_pms.doctype.pms_appraisal.pms_appraisal import _get_employee_email
+        from gdl_pms.email_service import notify_amendment_approved
+        from gdl_pms.notification_service import notify_in_app_amendment_approved, _get_employee_user_id
+
+        stage = "supervisor_forwarded" if doc.status == "Pending Reviewer Approval" else "final"
+        emp_email = _get_employee_email(doc.employee)
+        if emp_email:
+            notify_amendment_approved(doc, emp_email, stage=stage)
+        emp_user = _get_employee_user_id(doc.employee)
+        if emp_user:
+            notify_in_app_amendment_approved(doc, emp_user, stage=stage)
+    except Exception as e:
+        frappe.logger().error(f"Failed sending amendment approval notifications: {str(e)}")
+
     return f"Amendment {doc.status}"
 
 

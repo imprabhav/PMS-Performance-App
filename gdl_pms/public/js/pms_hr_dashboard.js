@@ -152,6 +152,56 @@ gdl_pms.hr_dashboard = {
         var counts = data.counts || { active_employees: 0, total_appraisals: 0, active_cycles: 0, pending_perc: 0 };
         var cycles = data.cycles || [];
         var perc_cases = data.perc_cases || [];
+        var cyp = data.current_year_plans || { year: new Date().getFullYear(), total: 0, status_breakdown: [], plans: [] };
+        var breakdown = cyp.status_breakdown || [];
+        var year_plans = cyp.plans || [];
+
+        var progress_segments_html = '';
+        var status_pills_html = '';
+        var status_options_html = '<option value="ALL">All Statuses (' + cyp.total + ')</option>';
+
+        breakdown.forEach(function (sb) {
+            progress_segments_html += `
+                <div class="pms-hr-progress-seg" style="width: ${sb.pct}%; background-color: ${sb.color};"
+                     title="${frappe.utils.escape_html(sb.status)}: ${sb.count} (${sb.pct}%)"></div>
+            `;
+            status_pills_html += `
+                <button type="button" class="pms-hr-status-pill" data-status-filter="${frappe.utils.escape_html(sb.status)}">
+                    <span class="pms-hr-status-dot" style="background-color: ${sb.color};"></span>
+                    <span class="pms-hr-status-name">${frappe.utils.escape_html(sb.status)}</span>
+                    <span class="pms-hr-status-count">${sb.count}</span>
+                    <span class="pms-hr-status-pct">${sb.pct}%</span>
+                </button>
+            `;
+            status_options_html += `<option value="${frappe.utils.escape_html(sb.status)}">${frappe.utils.escape_html(sb.status)} (${sb.count})</option>`;
+        });
+
+        var plans_rows_html = '';
+        if (year_plans.length === 0) {
+            plans_rows_html = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 28px; color: #64748b;">
+                        No Performance Plans created for ${frappe.utils.escape_html(String(cyp.year))} yet.
+                    </td>
+                </tr>
+            `;
+        } else {
+            year_plans.forEach(function (p) {
+                plans_rows_html += `
+                    <tr class="pms-hr-plan-row" data-plan-name="${frappe.utils.escape_html(p.name)}" data-plan-status="${frappe.utils.escape_html(p.plan_status)}" data-search="${frappe.utils.escape_html((p.employee_name + ' ' + p.employee + ' ' + p.name + ' ' + p.cycle_label).toLowerCase())}">
+                        <td class="pms-hr-plan-id">${frappe.utils.escape_html(p.name)}</td>
+                        <td>
+                            <div class="pms-hr-emp-name">${frappe.utils.escape_html(p.employee_name)}</div>
+                            <div class="pms-hr-emp-id">${frappe.utils.escape_html(p.employee)}</div>
+                        </td>
+                        <td>${frappe.utils.escape_html(p.cycle_label)}</td>
+                        <td>${frappe.utils.escape_html(p.supervisor_name)}</td>
+                        <td>${frappe.utils.escape_html(p.reviewer_name)}</td>
+                        <td><span class="pms-badge ${p.badge_class}">${frappe.utils.escape_html(p.plan_status)}</span></td>
+                    </tr>
+                `;
+            });
+        }
 
         var cycles_html = '';
         if (cycles.length === 0) {
@@ -393,6 +443,61 @@ gdl_pms.hr_dashboard = {
                 </div>
             </div>
 
+            <!-- Current Year Performance Plans Status Overview -->
+            <div class="pms-section-card pms-hr-plans-card">
+                <div class="pms-card-header-flex" style="flex-wrap: wrap; gap: 12px;">
+                    <div class="pms-section-header">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <h2 class="pms-section-title">Performance Plans Status (${frappe.utils.escape_html(String(cyp.year))})</h2>
+                        <span class="pms-hr-total-pill">${cyp.total} Plans</span>
+                    </div>
+                    <div class="pms-hr-plans-controls">
+                        <input type="text" class="form-control input-xs pms-hr-plan-search" placeholder="Search employee, cycle, ID..." />
+                        <select class="form-control input-xs pms-hr-plan-status-select">
+                            ${status_options_html}
+                        </select>
+                        <button class="btn btn-xs btn-default pms-btn-view-all" data-action="route-year-plans">View All in List</button>
+                    </div>
+                </div>
+
+                ${cyp.total > 0 ? `
+                <div class="pms-hr-progress-bar" role="progressbar" aria-label="Performance Plan Status Distribution">
+                    ${progress_segments_html}
+                </div>
+                <div class="pms-hr-status-grid">
+                    <button type="button" class="pms-hr-status-pill is-active" data-status-filter="ALL">
+                        <span class="pms-hr-status-dot" style="background-color: #334155;"></span>
+                        <span class="pms-hr-status-name">All</span>
+                        <span class="pms-hr-status-count">${cyp.total}</span>
+                    </button>
+                    ${status_pills_html}
+                </div>
+                ` : ''}
+
+                <div class="pms-hr-plans-table-wrap">
+                    <table class="pms-hr-plans-table">
+                        <thead>
+                            <tr>
+                                <th>Plan ID</th>
+                                <th>Employee</th>
+                                <th>Cycle</th>
+                                <th>Supervisor</th>
+                                <th>Reviewer</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${plans_rows_html}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- Bottom Section: Active Cycles & Analytics -->
             <div class="pms-bottom-grid">
                 <!-- Active Appraisal Cycles Card -->
@@ -462,6 +567,62 @@ gdl_pms.hr_dashboard = {
                 frappe.set_route('query-report', 'PMS Completion Report');
             } else if (action === 'route-calendar') {
                 frappe.set_route('List', 'PMS Appraisal Cycle');
+            } else if (action === 'route-year-plans') {
+                localStorage.setItem('pms_view_mode', 'plan');
+                frappe.route_options = { view_mode: 'plan' };
+                frappe.set_route('List', 'PMS Appraisal');
+            }
+        });
+
+        var apply_plan_filters = function () {
+            var active_status = $container.find('.pms-hr-plan-status-select').val() || 'ALL';
+            var q = ($container.find('.pms-hr-plan-search').val() || '').trim().toLowerCase();
+            var visible_count = 0;
+
+            $container.find('.pms-hr-plan-row').each(function () {
+                var $row = $(this);
+                var row_status = $row.attr('data-plan-status') || '';
+                var row_search = $row.attr('data-search') || '';
+                var match_status = (active_status === 'ALL' || row_status === active_status);
+                var match_search = (!q || row_search.indexOf(q) !== -1);
+                var show = match_status && match_search;
+                $row.toggle(show);
+                if (show) visible_count++;
+            });
+
+            $container.find('.pms-hr-empty-filter-row').remove();
+            if (visible_count === 0 && $container.find('.pms-hr-plan-row').length > 0) {
+                $container.find('.pms-hr-plans-table tbody').append(
+                    '<tr class="pms-hr-empty-filter-row"><td colspan="6" style="text-align:center; padding:22px; color:#64748b;">No matching Performance Plans found.</td></tr>'
+                );
+            }
+        };
+
+        $container.find('.pms-hr-status-pill').on('click', function () {
+            var st = $(this).attr('data-status-filter') || 'ALL';
+            $container.find('.pms-hr-status-pill').removeClass('is-active');
+            $(this).addClass('is-active');
+            $container.find('.pms-hr-plan-status-select').val(st);
+            apply_plan_filters();
+        });
+
+        $container.find('.pms-hr-plan-status-select').on('change', function () {
+            var st = $(this).val() || 'ALL';
+            $container.find('.pms-hr-status-pill').removeClass('is-active');
+            $container.find('.pms-hr-status-pill').filter(function () {
+                return ($(this).attr('data-status-filter') || '') === st;
+            }).addClass('is-active');
+            apply_plan_filters();
+        });
+
+        $container.find('.pms-hr-plan-search').on('input', apply_plan_filters);
+
+        $container.find('.pms-hr-plan-row').on('click', function () {
+            var name = $(this).attr('data-plan-name');
+            if (name) {
+                localStorage.setItem('pms_view_mode', 'plan');
+                frappe.route_options = { view_mode: 'plan' };
+                frappe.set_route('Form', 'PMS Appraisal', name);
             }
         });
 

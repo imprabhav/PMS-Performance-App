@@ -412,6 +412,52 @@ def notify_plan_approved(appraisal_doc, employee_email):
     )
 
 
+def notify_plan_supervisor_approved(appraisal_doc, employee_email):
+    """Triggered when Supervisor approves Performance Plan and forwards it to Reviewer."""
+    details = {
+        "Appraisal ID": appraisal_doc.name,
+        "Status": "Approved by Supervisor (Pending Reviewer Approval)",
+        "Next Step": "Final approval by Reviewer"
+    }
+    msg = "<p>Your Performance Plan has been approved by your Supervisor and forwarded to your Reviewer for final approval.</p>"
+    return send_pms_email(
+        recipients=employee_email,
+        subject=f"Supervisor Approved: Performance Plan ({appraisal_doc.name})",
+        title="Performance Plan Approved by Supervisor",
+        message=msg,
+        details=details
+    )
+
+
+def notify_amendment_approved(amendment_doc, employee_email, stage="final"):
+    """Triggered when Plan Amendment is approved by Supervisor or Reviewer."""
+    if stage == "supervisor_forwarded":
+        details = {
+            "Amendment ID": amendment_doc.name,
+            "Status": "Approved by Supervisor (Pending Reviewer Approval)",
+            "Next Step": "Final approval by Reviewer"
+        }
+        msg = "<p>Your Plan Amendment has been approved by your Supervisor and forwarded to your Reviewer for final approval.</p>"
+        subject = f"Supervisor Approved: Plan Amendment ({amendment_doc.name})"
+        title = "Plan Amendment Approved by Supervisor"
+    else:
+        details = {
+            "Amendment ID": amendment_doc.name,
+            "Status": "Approved",
+            "Next Step": "Updated targets applied to your Performance Plan"
+        }
+        msg = "<p>Your Plan Amendment has been approved and applied to your Performance Plan.</p>"
+        subject = f"Approved: Plan Amendment ({amendment_doc.name})"
+        title = "Plan Amendment Approved"
+    return send_pms_email(
+        recipients=employee_email,
+        subject=subject,
+        title=title,
+        message=msg,
+        details=details
+    )
+
+
 def notify_self_assessment_submitted(appraisal_doc, supervisor_email):
     """Triggered when Employee submits their Self-Assessment."""
     emp_name = appraisal_doc.get("employee_name") or appraisal_doc.get("employee")

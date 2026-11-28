@@ -1726,3 +1726,174 @@ body.gdl-pms-active .page-actions .custom-btn-group:has([data-view]) {
 .pms-appraisal-list-view.pms-mode-appraisal .page-form [data-fieldname="plan_status"] {
 	display: none !important;
 }
+
+/* ==========================================================================
+   HR ADMIN DASHBOARD: CURRENT YEAR PERFORMANCE PLANS STATUS OVERVIEW
+   ========================================================================== */
+.pms-hr-plans-card {
+    margin-bottom: 22px;
+}
+
+.pms-hr-total-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #ecfdf5;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    margin-left: 6px;
+}
+
+.pms-hr-plans-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pms-hr-plan-search {
+    width: 210px !important;
+    height: 30px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+}
+
+.pms-hr-plan-status-select {
+    width: 215px !important;
+    height: 30px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+}
+
+.pms-hr-progress-bar {
+    display: flex;
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #f1f5f9;
+    margin: 14px 0 12px 0;
+    gap: 2px;
+}
+
+.pms-hr-progress-seg {
+    height: 100%;
+    min-width: 4px;
+    transition: opacity 0.2s ease;
+}
+
+.pms-hr-status-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.pms-hr-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pms-hr-status-pill:hover {
+    border-color: #94a3b8;
+    background: #f8fafc;
+}
+
+.pms-hr-status-pill.is-active {
+    border-color: #15803d;
+    background: #f0fdf4;
+    color: #14532d;
+    box-shadow: 0 1px 3px rgba(21, 128, 61, 0.12);
+}
+
+.pms-hr-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.pms-hr-status-count {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.pms-hr-status-pct {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.pms-hr-plans-table-wrap {
+    max-height: 340px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.pms-hr-plans-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.pms-hr-plans-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.pms-hr-plans-table tbody tr.pms-hr-plan-row {
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background-color 0.15s ease;
+}
+
+.pms-hr-plans-table tbody tr.pms-hr-plan-row:hover {
+    background-color: #f8fafc;
+}
+
+.pms-hr-plans-table tbody td {
+    padding: 9px 12px;
+    vertical-align: middle;
+    color: #334155;
+}
+
+.pms-hr-plan-id {
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.pms-hr-emp-name {
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+.pms-hr-emp-id {
+    font-size: 11px;
+    color: #64748b;
+}
