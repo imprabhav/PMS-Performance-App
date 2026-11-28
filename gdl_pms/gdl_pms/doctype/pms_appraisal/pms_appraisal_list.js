@@ -42,6 +42,9 @@ function sync_pms_standard_filters(listview) {
 			}
 		}
 		if (listview.page.fields_dict.appraisal_status && listview.page.fields_dict.appraisal_status.$wrapper) {
+			if (listview.page.fields_dict.appraisal_status.df) {
+				listview.page.fields_dict.appraisal_status.df.hidden = 0;
+			}
 			listview.page.fields_dict.appraisal_status.$wrapper.show();
 			listview.page.fields_dict.appraisal_status.$wrapper.find('option[value="Not Activated"]').remove();
 		}
@@ -55,6 +58,9 @@ function sync_pms_standard_filters(listview) {
 			}
 		}
 		if (listview.page.fields_dict.plan_status && listview.page.fields_dict.plan_status.$wrapper) {
+			if (listview.page.fields_dict.plan_status.df) {
+				listview.page.fields_dict.plan_status.df.hidden = 0;
+			}
 			listview.page.fields_dict.plan_status.$wrapper.show();
 			listview.page.fields_dict.plan_status.$wrapper.find('option[value="Returned"]').remove();
 			listview.page.fields_dict.plan_status.$wrapper.find('option[value="Rejected"]').remove();
@@ -297,6 +303,8 @@ frappe.listview_settings['PMS Appraisal'] = {
 				let orig_df = get_df(fn);
 				if (orig_df) {
 					let df = Object.assign({}, orig_df);
+					df.hidden = 0;
+					df.in_list_view = 1;
 					if (fn === "plan_status" || fn === "appraisal_status") {
 						df.label = __("Status");
 					}
@@ -675,7 +683,13 @@ function attach_pms_view_mode_methods(listview) {
 		sync_pms_standard_filters(listview);
 
 		// 8. Update Combined Filters and refresh list atomically
-		listview.apply_combined_filters(force_reload !== false, extra_filters);
+		let res = listview.apply_combined_filters(force_reload !== false, extra_filters);
+		if (res && typeof res.then === "function") {
+			res.then(() => {
+				if (listview.render_header) listview.render_header(true);
+				if (listview.apply_column_widths) listview.apply_column_widths();
+			});
+		}
 	};
 }
 
