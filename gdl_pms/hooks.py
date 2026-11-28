@@ -35,7 +35,7 @@ app_include_js = [
 	"/assets/gdl_pms/js/pms_reviewer_dashboard.js?v=2026112804",
 	"/assets/gdl_pms/js/pms_hr_dashboard.js?v=2026112804",
 	"/assets/gdl_pms/js/pms_supervisor_2_dashboard.js?v=2026112804",
-	"/assets/gdl_pms/js/pms_router_guard.js?v=2026112806"
+	"/assets/gdl_pms/js/pms_router_guard.js?v=2026112901"
 ]
 
 # include js, css files in header of web template

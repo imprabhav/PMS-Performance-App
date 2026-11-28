@@ -153,13 +153,17 @@
 
         var orig_clear = frappe.breadcrumbs.clear;
         frappe.breadcrumbs.clear = function () {
+            if (!is_pms_notification_context()) {
+                return orig_clear.apply(this, arguments);
+            }
             this.$breadcrumbs = $(".navbar-breadcrumbs").empty();
-            // Home breadcrumb always links to /desk (All Apps screen)
+            // Home breadcrumb inside GDL PMS links to /desk (All Apps screen)
             this.append_breadcrumb_element("/desk", frappe.utils.icon("home"), "pms-home-crumb");
         };
     }
 
     function update_existing_home_crumb() {
+        if (!is_pms_notification_context()) return;
         var homeCrumbA = document.querySelector('.navbar-breadcrumbs li:first-child a, .navbar-breadcrumbs a.pms-home-crumb');
         if (homeCrumbA) {
             homeCrumbA.setAttribute('href', '/desk');
@@ -316,8 +320,9 @@
         }
     }
 
-    // Capture-phase listener to intercept home icon & desk links before ANY router handlers
+    // Capture-phase listener to intercept home icon & desk links inside GDL PMS only
     document.addEventListener('click', function (e) {
+        if (!is_pms_notification_context()) return;
         // Do not intercept clicks on Desktop view / App Grid launcher buttons or items
         if (e.target.closest('[data-name="desktop"], .btn-app-grid, a[href*="desktop"], a[data-route="desktop"]')) {
             return;
