@@ -933,4 +933,37 @@ function setup_pms_scope_system(listview) {
 
 		return listview.set_pms_filters_and_refresh(filters_to_add);
 	};
+
+	if (!listview._pms_get_args_patched && typeof listview.get_args === "function") {
+		listview._pms_get_args_patched = true;
+		const orig_get_args = listview.get_args.bind(listview);
+		listview.get_args = function() {
+			let args = orig_get_args();
+			let ctx = listview._pms_context || get_cached_pms_context() || {};
+			let is_appraisal = (listview._current_view_mode === "appraisal");
+			let scope = listview._current_plan_scope || "team";
+			if (scope === "pending" && is_managerial_user() && (ctx.can_see_team !== false)) {
+				let target_field = is_appraisal ? "appraisal_status" : "plan_status";
+				args.filters = (args.filters || []).filter(f => !(Array.isArray(f) && f[1] === target_field));
+				if (is_appraisal) {
+					if (ctx.is_supervisor && !ctx.is_reviewer && !ctx.is_admin && !ctx.is_supervisor_2) {
+						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review"]]);
+					} else if (ctx.is_reviewer && !ctx.is_supervisor && !ctx.is_admin && !ctx.is_supervisor_2) {
+						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Reviewer Review", "Pending Reviewer Evaluation"]]);
+					} else {
+						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review", "Pending Reviewer Review", "Pending Reviewer Evaluation"]]);
+					}
+				} else {
+					if (ctx.is_supervisor && !ctx.is_reviewer && !ctx.is_admin && !ctx.is_supervisor_2) {
+						args.filters.push(["PMS Appraisal", "plan_status", "=", "Pending Supervisor Approval"]);
+					} else if (ctx.is_reviewer && !ctx.is_supervisor && !ctx.is_admin && !ctx.is_supervisor_2) {
+						args.filters.push(["PMS Appraisal", "plan_status", "=", "Pending Reviewer Approval"]);
+					} else {
+						args.filters.push(["PMS Appraisal", "plan_status", "in", ["Pending Supervisor Approval", "Pending Reviewer Approval"]]);
+					}
+				}
+			}
+			return args;
+		};
+	}
 }
