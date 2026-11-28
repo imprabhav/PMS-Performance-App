@@ -1507,6 +1507,7 @@ function build_plan_history_html(frm, history) {
 			if (ev.event_type && (ev.event_type.includes("rejection") || ev.event_type.includes("return"))) label = "Return Reason / Remark:";
 			else if (ev.event_type && ev.event_type.includes("re_edit")) label = "Revision Remark to Employee:";
 			else if (ev.event_type && ev.event_type.includes("amendment")) label = "Amendment Reason / Remark:";
+			else if (ev.event_type === "submission") label = "Employee Target / Weight Changes:";
 
 			comment_html = `
 				<div style="background: ${col.bg}; border-left: 3px solid ${col.dot}; padding: 8px 12px; border-radius: 0 6px 6px 0; margin-top: 8px; font-size: 12.5px; color: #1e293b;">

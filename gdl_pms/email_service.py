@@ -574,6 +574,38 @@ def notify_perc_requested(appraisal_doc, perc_case_name, justification, hr_email
     )
 
 
+def notify_amendment_window_opened(appraisal_doc, employee_email, amendment_name=None):
+    """Triggered when HR Admin opens the Plan Amendment Window for an employee's plan."""
+    if not employee_email:
+        return False
+    cycle_label = getattr(appraisal_doc, "cycle_name", None) or getattr(appraisal_doc, "cycle", "") or "-"
+    details = {
+        "Performance Plan": appraisal_doc.name,
+        "Cycle": cycle_label,
+        "Status": "Amendment Window Open"
+    }
+    if amendment_name:
+        details["Draft Amendment"] = amendment_name
+    msg = (
+        "<p>HR Admin has opened the <b>Plan Amendment Window</b> for your Performance Plan.</p>"
+        "<p>Please open your Draft Plan Amendment, add your proposed changes and reason, and submit it for approval.</p>"
+    )
+    cta_url = (
+        f"{get_site_url()}/desk/gdl-pms/pms-plan-amendment/{amendment_name}"
+        if amendment_name
+        else f"{get_site_url()}/desk/gdl-pms/pms-appraisal/{appraisal_doc.name}"
+    )
+    return send_pms_email(
+        recipients=employee_email,
+        subject=f"Action Required: Plan Amendment Window Opened ({appraisal_doc.name})",
+        title="Plan Amendment Window Open",
+        message=msg,
+        details=details,
+        cta_url=cta_url,
+        cta_text="Open Plan Amendment" if amendment_name else "Open Performance Plan"
+    )
+
+
 # ==============================================================================
 # 6. INTERNAL UTILITIES
 # ==============================================================================

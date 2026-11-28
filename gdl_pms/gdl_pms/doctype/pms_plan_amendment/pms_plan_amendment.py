@@ -106,7 +106,7 @@ class PMSPlanAmendment(Document):
 def submit_amendment(docname):
     doc = frappe.get_doc("PMS Plan Amendment", docname)
     
-    if doc.status not in ["Draft", "Rejected", "Returned"]:
+    if doc.status not in ["Draft", "Rejected", "Returned", "Returned by Supervisor", "Returned by Reviewer"]:
         frappe.throw("Only Draft or Returned amendments can be submitted for approval.")
 
     if not doc.reason or not doc.reason.strip():
@@ -271,18 +271,19 @@ def reject_amendment(docname, remark, revised_targets=None):
     else:
         frappe.throw("This amendment is not pending your approval.")
 
-    doc.status = "Draft"
+    new_status = "Returned by Supervisor" if role_label == "Supervisor" else "Returned by Reviewer"
+    doc.status = new_status
     action_label = f"Returned with modifications by {role_label}" if has_modifications else f"Returned by {role_label}"
     doc.append("approval_history", {
         "action": action_label,
         "user": frappe.session.user,
         "role": role_label,
         "timestamp": now_datetime(),
-        "status": "Draft",
+        "status": new_status,
         "remark": remark
     })
     doc.save(ignore_permissions=True)
-    return "Amendment Returned and routed back to Employee (Draft)"
+    return f"Amendment {new_status} and routed back to Employee"
 
 
 @frappe.whitelist()

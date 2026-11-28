@@ -158,13 +158,15 @@ class PMSAppraisalCycle(Document):
 				fields=["name", "employee", "amendment_window_open"]
 			)
 			for p in plans:
-				if not p.amendment_window_open:
+				newly_opened = not p.amendment_window_open
+				if newly_opened:
 					frappe.db.set_value("PMS Appraisal", p.name, "amendment_window_open", 1, update_modified=False)
 
 				existing = frappe.db.exists("PMS Plan Amendment", {
 					"performance_plan": p.name,
 					"status": ["in", ["Draft", "Pending Supervisor Approval", "Pending Reviewer Approval"]]
 				})
+				amendment_name = existing
 				if not existing:
 					emp_user = frappe.db.get_value("Employee", p.employee, "user_id")
 					amendment = frappe.get_doc({
@@ -176,6 +178,23 @@ class PMSAppraisalCycle(Document):
 					amendment.flags.ignore_permissions = True
 					amendment.insert(ignore_permissions=True)
 					frappe.db.commit()
+					amendment_name = amendment.name
+
+				if newly_opened:
+					try:
+						emp_user, emp_email_pref, emp_company_email, emp_personal_email = frappe.db.get_value(
+							"Employee", p.employee, ["user_id", "prefered_email", "company_email", "personal_email"]
+						) or (None, None, None, None)
+						plan_stub = frappe._dict({"name": p.name, "cycle": self.name, "cycle_name": self.cycle_name})
+						if emp_user:
+							from gdl_pms.notification_service import notify_in_app_amendment_window_opened
+							notify_in_app_amendment_window_opened(plan_stub, emp_user, amendment_name)
+						emp_email = emp_email_pref or emp_company_email or emp_personal_email or emp_user
+						if emp_email and "@" in str(emp_email):
+							from gdl_pms.email_service import notify_amendment_window_opened
+							notify_amendment_window_opened(plan_stub, emp_email, amendment_name)
+					except Exception as e:
+						frappe.logger().error(f"Failed notifying employee {p.employee} on cycle amendment window open: {str(e)}")
 		else:
 			frappe.db.sql("""
 				UPDATE `tabPMS Appraisal`

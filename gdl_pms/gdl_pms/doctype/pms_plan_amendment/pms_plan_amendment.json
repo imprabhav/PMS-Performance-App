@@ -99,7 +99,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Draft\nPending Supervisor Approval\nPending Reviewer Approval\nApproved\nReturned\nRejected",
+   "options": "Draft\nPending Supervisor Approval\nPending Reviewer Approval\nApproved\nReturned\nReturned by Supervisor\nReturned by Reviewer\nRejected",
    "read_only": 1
   },
   {

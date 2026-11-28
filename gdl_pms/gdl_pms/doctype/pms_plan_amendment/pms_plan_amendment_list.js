@@ -33,7 +33,7 @@ frappe.listview_settings['PMS Plan Amendment'] = {
 		let color = "blue";
 		if (val === "Approved") color = "green";
 		else if (val === "Rejected") color = "red";
-		else if (val === "Returned" || val.includes("Pending")) color = "orange";
+		else if (val.includes("Returned") || val.includes("Pending")) color = "orange";
 		else if (val === "Draft") color = "gray";
 		return [__(val), color, "status,=," + val];
 	},
@@ -71,7 +71,7 @@ frappe.listview_settings['PMS Plan Amendment'] = {
 			let color = "blue";
 			if (val === "Approved") color = "green";
 			else if (val === "Rejected") color = "red";
-			else if (val === "Returned" || val.includes("Pending")) color = "orange";
+			else if (val.includes("Returned") || val.includes("Pending")) color = "orange";
 			else if (val === "Draft") color = "gray";
 			return `<span class="indicator-pill ${color} small">${frappe.utils.escape_html(val)}</span>`;
 		}

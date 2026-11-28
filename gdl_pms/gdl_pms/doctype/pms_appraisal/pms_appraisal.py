@@ -952,6 +952,18 @@ def open_amendment_window(docname):
     else:
         doc.add_comment("Comment", f"Amendment Window opened by {frappe.session.user} (HR Admin). Active amendment {existing_pending} already exists.")
 
+    try:
+        emp_user = frappe.db.get_value("Employee", doc.employee, "user_id")
+        if emp_user:
+            from gdl_pms.notification_service import notify_in_app_amendment_window_opened
+            notify_in_app_amendment_window_opened(doc, emp_user, created_amendment_name)
+        emp_email = _get_employee_email(doc.employee)
+        if emp_email:
+            from gdl_pms.email_service import notify_amendment_window_opened
+            notify_amendment_window_opened(doc, emp_email, created_amendment_name)
+    except Exception as e:
+        frappe.logger().error(f"Failed notifying employee on amendment window open: {str(e)}")
+
     return {
         "message": "Amendment Window Opened",
         "amendment": created_amendment_name
@@ -1743,6 +1755,44 @@ def get_plan_history(docname):
         # B: Submissions for Approval
         elif "submitted the plan for approval" in content or "submitted for approval" in content or "re-submitted the plan" in content or "Performance Plan resubmitted" in content:
             is_resub = ("resubmitted" in content.lower() or "re-submitted" in content.lower())
+            emp_changes_note = ""
+            if is_resub:
+                prev_ts = None
+                for prev_ev in reversed(history):
+                    if prev_ev.get("event_type") in ("re_edit", "rejection", "return"):
+                        prev_ts = prev_ev.get("timestamp")
+                        break
+                try:
+                    v_filters = {"ref_doctype": "PMS Appraisal", "docname": docname}
+                    if prev_ts:
+                        v_filters["creation"] = ["between", [prev_ts, c_time]]
+                    else:
+                        v_filters["creation"] = ["<=", c_time]
+                    versions = frappe.get_all("Version", filters=v_filters, fields=["data", "owner"], order_by="creation asc")
+                    change_lines = []
+                    for v in versions:
+                        vdata = json.loads(v.data or "{}") if isinstance(v.data, str) else (v.data or {})
+                        for item in (vdata.get("added") or []):
+                            if isinstance(item, list) and len(item) >= 2 and item[0] == "targets" and isinstance(item[1], dict):
+                                desc = (item[1].get("target_description") or "").strip()
+                                wt = item[1].get("weight")
+                                change_lines.append(f"Added Target: {desc} (Weight: {wt})")
+                        for item in (vdata.get("removed") or []):
+                            if isinstance(item, list) and len(item) >= 2 and item[0] == "targets" and isinstance(item[1], dict):
+                                desc = (item[1].get("target_description") or "").strip()
+                                wt = item[1].get("weight")
+                                change_lines.append(f"Removed Target: {desc} (Weight: {wt})")
+                        for item in (vdata.get("row_changed") or []):
+                            if isinstance(item, list) and len(item) >= 4 and item[0] == "targets":
+                                row_idx = item[1]
+                                for ch in (item[3] or []):
+                                    if isinstance(ch, list) and len(ch) >= 3 and ch[0] in ("target_description", "weight"):
+                                        lbl = "Target" if ch[0] == "target_description" else "Weight"
+                                        change_lines.append(f"Row #{int(row_idx) + 1 if isinstance(row_idx, int) else row_idx} {lbl}: '{ch[1]}' -> '{ch[2]}'")
+                    if change_lines:
+                        emp_changes_note = "; ".join(change_lines)
+                except Exception:
+                    pass
             history.append({
                 "timestamp": c_time,
                 "formatted_date": formatted_c_time,
@@ -1752,7 +1802,7 @@ def get_plan_history(docname):
                 "actor_role": "Employee",
                 "badge_text": "Resubmitted" if is_resub else "Submitted",
                 "badge_color": "blue",
-                "comment": "",
+                "comment": emp_changes_note,
                 "details": content,
                 "icon": "fa-paper-plane-o"
             })

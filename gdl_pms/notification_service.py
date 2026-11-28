@@ -405,6 +405,36 @@ def notify_in_app_perc_requested(appraisal_doc, perc_case_name, justification):
 	return notified
 
 
+def notify_in_app_amendment_window_opened(appraisal_doc, employee_user, amendment_name=None):
+	"""Amendment window opened -> notify employee to add details & submit amendment"""
+	if not employee_user:
+		return None
+	cycle_label = getattr(appraisal_doc, "cycle_name", None) or getattr(appraisal_doc, "cycle", "") or ""
+	target_dt = "PMS Plan Amendment" if amendment_name else "PMS Appraisal"
+	target_dn = amendment_name or appraisal_doc.name
+	title = f"Plan Amendment Window Open ({target_dn})"
+	subject = f"Action Required: Plan Amendment Window Opened ({appraisal_doc.name})"
+	description = (
+		f"HR Admin has opened the Plan Amendment window for your Performance Plan ({appraisal_doc.name}"
+		+ (f", Cycle: {cycle_label}" if cycle_label else "")
+		+ "). "
+		+ (
+			f"Draft amendment {amendment_name} is ready — please add your details and submit for approval."
+			if amendment_name
+			else "Please create/open your Plan Amendment to add details and submit for approval."
+		)
+	)
+	return send_in_app_notification(
+		for_user=employee_user,
+		title=title,
+		description=description,
+		document_type=target_dt,
+		document_name=target_dn,
+		subject=subject,
+		dedupe=True
+	)
+
+
 PMS_NOTIFICATION_DOCTYPES = {
 	"PMS Appraisal",
 	"PMS Appraisal Cycle",

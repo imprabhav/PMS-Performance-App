@@ -90,7 +90,7 @@ frappe.ui.form.on("PMS Plan Amendment", {
                 setup_amendment_permissions(frm);
 
                 // 1. Submit for Approval (Only for Employee/Admin when in Draft, Rejected, or Returned)
-                if (frm.doc.status === "Draft" || frm.doc.status === "Rejected" || frm.doc.status === "Returned") {
+                if (frm.doc.status === "Draft" || frm.doc.status === "Rejected" || frm.doc.status === "Returned" || frm.doc.status === "Returned by Supervisor" || frm.doc.status === "Returned by Reviewer") {
                     if (is_employee) {
                         frm.add_custom_button(__("Submit for Approval"), function() {
                             if (!frm.doc.reason || !frm.doc.reason.trim()) {
@@ -377,7 +377,7 @@ frappe.ui.form.on("PMS Target", {
             let can_edit_rev_reviews = false;
             let can_edit_targets = false;
 
-            if (status === "Draft" || status === "Rejected" || status === "Returned") {
+            if (status === "Draft" || status === "Rejected" || status === "Returned" || status === "Returned by Supervisor" || status === "Returned by Reviewer") {
                 can_edit_targets = frm._is_employee || is_admin;
                 can_edit_sup_reviews = is_admin; // Employee cannot edit supervisor comments
                 can_edit_rev_reviews = is_admin; // Employee cannot edit reviewer comments
@@ -413,7 +413,7 @@ function setup_amendment_permissions(frm) {
     let is_reviewer = frm._is_reviewer;
     let status = frm.doc.status || "Draft";
 
-    if (status === "Draft" || status === "Rejected" || status === "Returned") {
+    if (status === "Draft" || status === "Rejected" || status === "Returned" || status === "Returned by Supervisor" || status === "Returned by Reviewer") {
         let can_edit = is_employee;
         frm.set_df_property("reason", "read_only", can_edit ? 0 : 1);
         frm.set_df_property("revised_targets", "read_only", can_edit ? 0 : 1);
@@ -660,7 +660,7 @@ function render_amendment_hero_card(frm) {
     if (status === "Approved") status_slug = "approved";
     else if (status === "Pending Supervisor Approval") status_slug = "pending-sup";
     else if (status === "Pending Reviewer Approval") status_slug = "pending-rev";
-    else if (status === "Returned") status_slug = "returned";
+    else if (status === "Returned" || status === "Returned by Supervisor" || status === "Returned by Reviewer") status_slug = "returned";
     else if (status === "Rejected") status_slug = "rejected";
 
     let cycle_display = frm.doc.cycle || __("Cycle");
@@ -678,7 +678,7 @@ function render_amendment_hero_card(frm) {
 
     // Alerts
     let alert_html = "";
-    if (status === "Returned" && (frm.doc.supervisor_remark || frm.doc.reviewer_remark)) {
+    if ((status === "Returned" || status === "Returned by Supervisor" || status === "Returned by Reviewer") && (frm.doc.supervisor_remark || frm.doc.reviewer_remark)) {
         let remark = frm.doc.supervisor_remark || frm.doc.reviewer_remark;
         alert_html = `
             <div class="pms-hero-alert pms-alert-warning" style="display: block;">
