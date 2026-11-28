@@ -1,3 +1,66 @@
+function pms_reload_appraisal(frm) {
+	if (!frm) return;
+	if (frm.doc) {
+		frm.doc.__unsaved = 0;
+	}
+	if (frm.page && frm.page.clear_inner_toolbar) {
+		frm.page.clear_inner_toolbar();
+	}
+	if (frm.disable_save) {
+		frm.disable_save();
+	}
+	return frm.reload_doc();
+}
+
+function pms_guard_unsaved_action(frm, action_label, msg_text, on_proceed) {
+	if (!frm || !frm.is_dirty || !frm.is_dirty()) {
+		on_proceed();
+		return;
+	}
+	let d = new frappe.ui.Dialog({
+		title: __("Unsaved Changes Detected"),
+		indicator: "orange",
+		fields: [
+			{
+				fieldtype: "HTML",
+				fieldname: "unsaved_warning",
+				options: `
+					<div style="font-size: 13.5px; line-height: 1.6; color: #1e293b; padding: 6px 0;">
+						<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #b45309; font-weight: 700; font-size: 14.5px;">
+							<i class="fa fa-exclamation-triangle" style="font-size: 17px;"></i>
+							<span>${__("Action Required")}</span>
+						</div>
+						<p style="margin-bottom: 10px;">
+							${msg_text}
+						</p>
+						<p style="margin-bottom: 0; color: #64748b; font-size: 12.5px;">
+							${__("Please save your changes first, or click <b>Save & {0}</b> to save and proceed automatically.", [frappe.utils.escape_html(action_label)])}
+						</p>
+					</div>
+				`
+			}
+		],
+		primary_action_label: __("Save & {0}", [action_label]),
+		primary_action: function() {
+			d.hide();
+			frm.save().then(() => {
+				if (!frm.is_dirty()) {
+					on_proceed();
+				}
+			});
+		},
+		secondary_action_label: __("Review Changes"),
+		secondary_action: function() {
+			d.hide();
+			frappe.show_alert({
+				message: __("Action paused. Please review and save your changes."),
+				indicator: "orange"
+			});
+		}
+	});
+	d.show();
+}
+
 function update_grade_group_display(frm, emp_info) {
 	let grade = frm.doc.grade_group || (emp_info && emp_info.grade_group) || "";
 	if (!grade && !frm.doc.employee && !frm.is_new()) {
@@ -1674,7 +1737,7 @@ function render_plan_agreement(frm) {
 										message: __("Performance Plan agreement confirmed successfully."),
 										indicator: "green"
 									});
-									frm.reload_doc();
+									pms_reload_appraisal(frm);
 								}
 							}
 						});
@@ -2156,6 +2219,10 @@ frappe.ui.form.on("PMS Appraisal", {
 			reviewer_comments: (t.reviewer_comments || "").trim()
 		})));
 
+		if (frm.page && frm.page.clear_inner_toolbar) {
+			frm.page.clear_inner_toolbar();
+		}
+
 		// Switcher button between Performance Plan and Appraisal Form
 		if (!is_appraisal && is_activated) {
 			frm.page.add_inner_button(__("Open Appraisal Form"), function() {
@@ -2280,24 +2347,31 @@ frappe.ui.form.on("PMS Appraisal", {
 									return;
 								}
 
-								frappe.confirm(
-									__("Are you sure you want to submit your Self-Appraisal to your Supervisor?"),
+								pms_guard_unsaved_action(
+									frm,
+									__("Submit Self-Appraisal"),
+									__("You have unsaved Self-Appraisal changes. Please save before submitting so your latest scores and remarks are recorded."),
 									function() {
-										frappe.call({
-											method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.submit_self_assessment",
-											args: {
-												docname: frm.doc.name,
-												employee_remarks: "",
-												target_data: frm.doc.targets,
-												competency_data: frm.doc.competencies
-											},
-											callback: function(res) {
-												if (!res.exc) {
-													frappe.show_alert({message: __("Self-Appraisal submitted successfully."), indicator: "green"});
-													frm.reload_doc();
-												}
+										frappe.confirm(
+											__("Are you sure you want to submit your Self-Appraisal to your Supervisor?"),
+											function() {
+												frappe.call({
+													method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.submit_self_assessment",
+													args: {
+														docname: frm.doc.name,
+														employee_remarks: "",
+														target_data: frm.doc.targets,
+														competency_data: frm.doc.competencies
+													},
+													callback: function(res) {
+														if (!res.exc) {
+															frappe.show_alert({message: __("Self-Appraisal submitted successfully."), indicator: "green"});
+															pms_reload_appraisal(frm);
+														}
+													}
+												});
 											}
-										});
+										);
 									}
 								);
 							}).addClass("btn-primary text-white").css("background-color", "#2490ef");
@@ -2316,24 +2390,31 @@ frappe.ui.form.on("PMS Appraisal", {
 							});
 
 							frm.page.add_inner_button(__("Submit Supervisor Review"), function() {
-								frappe.confirm(
-									__("Submit your evaluation and score for this appraisal?"),
+								pms_guard_unsaved_action(
+									frm,
+									__("Submit Supervisor Review"),
+									__("You have unsaved Supervisor Review changes. Please save before submitting so your latest scores and remarks are recorded."),
 									function() {
-										frappe.call({
-											method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.submit_supervisor_review",
-											args: {
-												docname: frm.doc.name,
-												supervisor_remarks: frm.doc.supervisor_overall_remarks,
-												target_data: frm.doc.targets,
-												competency_data: frm.doc.competencies
-											},
-											callback: function(res) {
-												if (!res.exc) {
-													frappe.show_alert({message: __("Supervisor review submitted."), indicator: "green"});
-													frm.reload_doc();
-												}
+										frappe.confirm(
+											__("Submit your evaluation and score for this appraisal?"),
+											function() {
+												frappe.call({
+													method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.submit_supervisor_review",
+													args: {
+														docname: frm.doc.name,
+														supervisor_remarks: frm.doc.supervisor_overall_remarks,
+														target_data: frm.doc.targets,
+														competency_data: frm.doc.competencies
+													},
+													callback: function(res) {
+														if (!res.exc) {
+															frappe.show_alert({message: __("Supervisor review submitted."), indicator: "green"});
+															pms_reload_appraisal(frm);
+														}
+													}
+												});
 											}
-										});
+										);
 									}
 								);
 							}).addClass("btn-primary text-white").css("background-color", "#15803d");
@@ -2356,7 +2437,7 @@ frappe.ui.form.on("PMS Appraisal", {
 											callback: function(res) {
 												if (!res.exc) {
 													frappe.show_alert({message: __("Scores accepted."), indicator: "green"});
-													frm.reload_doc();
+													pms_reload_appraisal(frm);
 												}
 											}
 										});
@@ -2382,7 +2463,7 @@ frappe.ui.form.on("PMS Appraisal", {
 											callback: function(res) {
 												if (!res.exc) {
 													frappe.show_alert({message: __("Dispute raised and forwarded to Reviewer."), indicator: "orange"});
-													frm.reload_doc();
+													pms_reload_appraisal(frm);
 												}
 											}
 										});
@@ -2423,7 +2504,7 @@ frappe.ui.form.on("PMS Appraisal", {
 											callback: function(res) {
 												if (!res.exc) {
 													frappe.show_alert({message: __("Reviewer evaluation submitted."), indicator: "green"});
-													frm.reload_doc();
+													pms_reload_appraisal(frm);
 												}
 											}
 										});
@@ -2449,7 +2530,7 @@ frappe.ui.form.on("PMS Appraisal", {
 											callback: function(res) {
 												if (!res.exc) {
 													frappe.show_alert({message: __("Reviewer decision accepted."), indicator: "green"});
-													frm.reload_doc();
+													pms_reload_appraisal(frm);
 												}
 											}
 										});
@@ -2475,7 +2556,7 @@ frappe.ui.form.on("PMS Appraisal", {
 											callback: function(res) {
 												if (!res.exc) {
 													frappe.show_alert({message: __("PERC Case opened successfully."), indicator: "orange"});
-													frm.reload_doc();
+													pms_reload_appraisal(frm);
 												}
 											}
 										});
@@ -2518,7 +2599,7 @@ frappe.ui.form.on("PMS Appraisal", {
 											callback: function(res) {
 												if (!res.exc) {
 													frappe.show_alert({message: __("Appraisal finalized and locked."), indicator: "green"});
-													frm.reload_doc();
+													pms_reload_appraisal(frm);
 												}
 											}
 										});
@@ -2613,11 +2694,7 @@ frappe.ui.form.on("PMS Appraisal", {
 										callback: function(res) {
 											if (!res.exc) {
 												frappe.show_alert({message: __('Performance Plan sent for approval successfully.'), indicator: 'green'});
-												if (frm.page && frm.page.clear_inner_toolbar) {
-													frm.page.clear_inner_toolbar();
-												}
-												if (frm.disable_save) frm.disable_save();
-												frm.reload_doc();
+												pms_reload_appraisal(frm);
 											}
 										}
 									});
@@ -2726,24 +2803,31 @@ frappe.ui.form.on("PMS Appraisal", {
 								? __("Are you sure you want to approve this Performance Plan and forward it to Reviewer (<b>{0}</b>) for approval?", [frm.doc.reviewer_name || frm.doc.reviewer_snapshot || __("the Reviewer")])
 								: __("Are you sure you want to approve this Performance Plan and make it active?");
 
-							frappe.confirm(
-								confirm_msg,
+							pms_guard_unsaved_action(
+								frm,
+								__("Approve"),
+								__("You have unsaved changes on this Performance Plan. Please save before approving so your latest comments are recorded."),
 								function() {
-									frappe.call({
-										method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.approve_plan",
-										args: {
-											docname: frm.doc.name,
-											targets: JSON.stringify(frm.doc.targets || [])
-										},
-										freeze: true,
-										freeze_message: __("Approving Performance Plan..."),
-										callback: function(res) {
-											if (!res.exc) {
-												frappe.show_alert({message: __('Plan Approved'), indicator: 'green'});
-												frm.reload_doc();
-											}
+									frappe.confirm(
+										confirm_msg,
+										function() {
+											frappe.call({
+												method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.approve_plan",
+												args: {
+													docname: frm.doc.name,
+													targets: JSON.stringify(frm.doc.targets || [])
+												},
+												freeze: true,
+												freeze_message: __("Approving Performance Plan..."),
+												callback: function(res) {
+													if (!res.exc) {
+														frappe.show_alert({message: __('Plan Approved'), indicator: 'green'});
+														pms_reload_appraisal(frm);
+													}
+												}
+											});
 										}
-									});
+									);
 								}
 							);
 						}).addClass("btn-primary text-white").css("background-color", "#28a745");
@@ -2800,7 +2884,7 @@ frappe.ui.form.on("PMS Appraisal", {
 													message: targets_modified ? __('Plan returned to Employee with modifications') : __('Plan returned to Employee'),
 													indicator: 'orange'
 												});
-												frm.reload_doc();
+												pms_reload_appraisal(frm);
 											}
 										}
 									});
@@ -2845,24 +2929,31 @@ frappe.ui.form.on("PMS Appraisal", {
 
 							let confirm_msg = __("Are you sure you want to approve this Performance Plan and make it active?");
 
-							frappe.confirm(
-								confirm_msg,
+							pms_guard_unsaved_action(
+								frm,
+								__("Approve"),
+								__("You have unsaved changes on this Performance Plan. Please save before approving so your latest comments are recorded."),
 								function() {
-									frappe.call({
-										method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.approve_plan",
-										args: {
-											docname: frm.doc.name,
-											targets: JSON.stringify(frm.doc.targets || [])
-										},
-										freeze: true,
-										freeze_message: __("Approving Performance Plan..."),
-										callback: function(res) {
-											if (!res.exc) {
-												frappe.show_alert({message: __('Plan Approved'), indicator: 'green'});
-												frm.reload_doc();
-											}
+									frappe.confirm(
+										confirm_msg,
+										function() {
+											frappe.call({
+												method: "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.approve_plan",
+												args: {
+													docname: frm.doc.name,
+													targets: JSON.stringify(frm.doc.targets || [])
+												},
+												freeze: true,
+												freeze_message: __("Approving Performance Plan..."),
+												callback: function(res) {
+													if (!res.exc) {
+														frappe.show_alert({message: __('Plan Approved'), indicator: 'green'});
+														pms_reload_appraisal(frm);
+													}
+												}
+											});
 										}
-									});
+									);
 								}
 							);
 						}).addClass("btn-primary text-white").css("background-color", "#28a745");
@@ -2919,7 +3010,7 @@ frappe.ui.form.on("PMS Appraisal", {
 													message: targets_modified ? __('Plan returned to Employee with modifications') : __('Plan returned to Employee'),
 													indicator: 'orange'
 												});
-												frm.reload_doc();
+												pms_reload_appraisal(frm);
 											}
 										}
 									});
@@ -2952,7 +3043,7 @@ frappe.ui.form.on("PMS Appraisal", {
 											callback: function(res) {
 												if (!res.exc) {
 													frappe.show_alert({message: __("Appraisal Phase Activated."), indicator: "green"});
-													frm.reload_doc();
+													pms_reload_appraisal(frm);
 												}
 											}
 										});
@@ -2969,7 +3060,7 @@ frappe.ui.form.on("PMS Appraisal", {
 										callback: function(res) {
 											if (!res.exc) {
 												frappe.show_alert({message: __("Amendment Window opened. Draft amendment created."), indicator: "green"});
-												frm.reload_doc();
+												pms_reload_appraisal(frm);
 											}
 										}
 									});
@@ -2982,7 +3073,7 @@ frappe.ui.form.on("PMS Appraisal", {
 										callback: function(res) {
 											if (!res.exc) {
 												frappe.show_alert({message: __("Amendment Window closed."), indicator: "orange"});
-												frm.reload_doc();
+												pms_reload_appraisal(frm);
 											}
 										}
 									});
@@ -3232,7 +3323,7 @@ frappe.ui.form.on("PMS Target", {
 				indicator: "red",
 				message: __("Self-Assessment score cannot be edited at this stage.")
 			});
-			frm.reload_doc();
+			pms_reload_appraisal(frm);
 			return;
 		}
 		let row = locals[cdt][cdn];
@@ -3356,7 +3447,7 @@ frappe.ui.form.on("PMS Competency Score", {
 				indicator: "red",
 				message: __("Self-Assessment rating cannot be edited at this stage.")
 			});
-			frm.reload_doc();
+			pms_reload_appraisal(frm);
 			return;
 		}
 		let row = locals[cdt][cdn];

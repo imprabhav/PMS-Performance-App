@@ -1741,15 +1741,16 @@ def get_plan_history(docname):
             })
 
         # B: Submissions for Approval
-        elif "submitted the plan for approval" in content or "submitted for approval" in content or "re-submitted the plan" in content:
+        elif "submitted the plan for approval" in content or "submitted for approval" in content or "re-submitted the plan" in content or "Performance Plan resubmitted" in content:
+            is_resub = ("resubmitted" in content.lower() or "re-submitted" in content.lower())
             history.append({
                 "timestamp": c_time,
                 "formatted_date": formatted_c_time,
                 "event_type": "submission",
-                "title": "Submitted for Approval",
+                "title": "Resubmitted for Approval" if is_resub else "Submitted for Approval",
                 "actor_name": author_name or doc.employee_name or doc.employee,
                 "actor_role": "Employee",
-                "badge_text": "Submitted",
+                "badge_text": "Resubmitted" if is_resub else "Submitted",
                 "badge_color": "blue",
                 "comment": "",
                 "details": content,
