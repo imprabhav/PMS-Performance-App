@@ -2117,6 +2117,25 @@ frappe.ui.form.on("PMS Appraisal", {
 	},
 
 	refresh(frm) {
+		if (!frm._pms_hide_bound && frm.page && frm.page.wrapper) {
+			frm._pms_hide_bound = true;
+			$(frm.page.wrapper).on("hide.pmsFreshLoad", function() {
+				frm._pms_fresh_loaded_for = null;
+			});
+		}
+
+		if (!frm.is_new() && frm.docname && !frm.is_dirty() && frm._pms_fresh_loaded_for !== frm.docname) {
+			frm._pms_fresh_loaded_for = frm.docname;
+			if (frm.fields_dict["targets"] && frm.fields_dict["targets"].grid) {
+				frm.fields_dict["targets"].grid._rendered_pms_mode = null;
+			}
+			if (frm.fields_dict["competencies"] && frm.fields_dict["competencies"].grid) {
+				frm.fields_dict["competencies"].grid._rendered_pms_mode = null;
+			}
+			frm.reload_doc();
+			return;
+		}
+
 		let route_vm = (frappe.route_options && frappe.route_options.view_mode) || localStorage.getItem("pms_view_mode") || null;
 		if (frappe.route_options && frappe.route_options.view_mode) {
 			delete frappe.route_options.view_mode;
