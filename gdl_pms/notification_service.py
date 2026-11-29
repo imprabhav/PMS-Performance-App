@@ -226,9 +226,10 @@ def notify_in_app_plan_forwarded_reviewer(appraisal_doc, reviewer_user):
 
 def notify_in_app_plan_approved(appraisal_doc, employee_user):
 	"""Plan approved -> notify employee"""
+	cycle_label = appraisal_doc.get("cycle_name") or appraisal_doc.cycle
 	title = f"Performance Plan Approved ({appraisal_doc.name})"
 	subject = f"Approved: Performance Plan ({appraisal_doc.name})"
-	description = f"Your Performance Plan for cycle '{appraisal_doc.cycle_name or appraisal_doc.cycle}' has been approved and is now active in Monitoring phase."
+	description = f"Your Performance Plan for cycle '{cycle_label}' has been approved and is now active in Monitoring phase."
 	return send_in_app_notification(
 		for_user=employee_user,
 		title=title,
@@ -242,9 +243,10 @@ def notify_in_app_plan_approved(appraisal_doc, employee_user):
 
 def notify_in_app_plan_supervisor_approved(appraisal_doc, employee_user):
 	"""Supervisor approves plan and forwards to reviewer -> notify employee"""
+	cycle_label = appraisal_doc.get("cycle_name") or appraisal_doc.cycle
 	title = f"Performance Plan Approved by Supervisor ({appraisal_doc.name})"
 	subject = f"Supervisor Approved: Performance Plan ({appraisal_doc.name})"
-	description = f"Your Performance Plan for cycle '{appraisal_doc.cycle_name or appraisal_doc.cycle}' has been approved by your Supervisor and forwarded to your Reviewer for final approval."
+	description = f"Your Performance Plan for cycle '{cycle_label}' has been approved by your Supervisor and forwarded to your Reviewer for final approval."
 	return send_in_app_notification(
 		for_user=employee_user,
 		title=title,
@@ -266,6 +268,57 @@ def notify_in_app_amendment_approved(amendment_doc, employee_user, stage="final"
 		title = f"Plan Amendment Approved ({amendment_doc.name})"
 		subject = f"Approved: Plan Amendment ({amendment_doc.name})"
 		description = f"Your Plan Amendment ({amendment_doc.name}) has been approved and applied to your Performance Plan."
+	return send_in_app_notification(
+		for_user=employee_user,
+		title=title,
+		description=description,
+		document_type="PMS Plan Amendment",
+		document_name=amendment_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
+def notify_in_app_amendment_submitted(amendment_doc, supervisor_user):
+	"""Employee submits Plan Amendment -> notify Supervisor"""
+	emp_name = amendment_doc.get("employee_name") or amendment_doc.get("employee")
+	title = f"Plan Amendment Pending Approval: {emp_name}"
+	subject = f"Action Required: Plan Amendment Submitted ({emp_name})"
+	description = f"{emp_name} has submitted a Plan Amendment ({amendment_doc.name}) for your review and approval."
+	return send_in_app_notification(
+		for_user=supervisor_user,
+		title=title,
+		description=description,
+		document_type="PMS Plan Amendment",
+		document_name=amendment_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
+def notify_in_app_amendment_forwarded_reviewer(amendment_doc, reviewer_user):
+	"""Supervisor approves Plan Amendment -> notify Reviewer"""
+	emp_name = amendment_doc.get("employee_name") or amendment_doc.get("employee")
+	title = f"Plan Amendment Review Required (2nd Level): {emp_name}"
+	subject = f"Action Required: Plan Amendment Forwarded ({emp_name})"
+	description = f"Plan Amendment ({amendment_doc.name}) for {emp_name} was approved by Supervisor and forwarded for your final Reviewer approval."
+	return send_in_app_notification(
+		for_user=reviewer_user,
+		title=title,
+		description=description,
+		document_type="PMS Plan Amendment",
+		document_name=amendment_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
+def notify_in_app_amendment_returned(amendment_doc, employee_user, remark, returned_by_role="Supervisor"):
+	"""Supervisor or Reviewer returns Plan Amendment -> notify Employee"""
+	title = f"Plan Amendment Returned by {returned_by_role}"
+	subject = f"Revision Required: Plan Amendment ({amendment_doc.name})"
+	desc_remark = f" Reason: '{remark}'" if remark else ""
+	description = f"Your Plan Amendment ({amendment_doc.name}) has been returned by your {returned_by_role} for revision.{desc_remark} Please update and re-submit."
 	return send_in_app_notification(
 		for_user=employee_user,
 		title=title,
@@ -316,6 +369,56 @@ def notify_in_app_supervisor_scores_submitted(appraisal_doc, employee_user):
 	title = f"Appraisal Evaluation Scores Ready ({appraisal_doc.name})"
 	subject = f"Review Ready: Supervisor Evaluation Completed ({appraisal_doc.name})"
 	description = "Your supervisor has submitted evaluation scores for your appraisal. Please log in to review and accept or dispute."
+	return send_in_app_notification(
+		for_user=employee_user,
+		title=title,
+		description=description,
+		document_type="PMS Appraisal",
+		document_name=appraisal_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
+def notify_in_app_supervisor_scores_submitted_reviewer(appraisal_doc, reviewer_user):
+	"""Supervisor submits appraisal scores -> notify reviewer (FYI)"""
+	emp_name = appraisal_doc.get("employee_name") or appraisal_doc.get("employee")
+	title = f"Supervisor Rating Submitted: {emp_name}"
+	subject = f"Supervisor Evaluation Submitted: {emp_name} ({appraisal_doc.name})"
+	description = f"Supervisor has submitted appraisal ratings for {emp_name} ({appraisal_doc.name}). It is currently awaiting employee acceptance before your review."
+	return send_in_app_notification(
+		for_user=reviewer_user,
+		title=title,
+		description=description,
+		document_type="PMS Appraisal",
+		document_name=appraisal_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
+def notify_in_app_reviewer_review_pending(appraisal_doc, reviewer_user):
+	"""Employee accepts supervisor scores -> notify reviewer to evaluate"""
+	emp_name = appraisal_doc.get("employee_name") or appraisal_doc.get("employee")
+	title = f"Appraisal Review Pending: {emp_name}"
+	subject = f"Action Required: Appraisal Ready for Reviewer Evaluation ({emp_name})"
+	description = f"{emp_name} has accepted supervisor scores for {appraisal_doc.name}. Please complete your Reviewer evaluation and scoring."
+	return send_in_app_notification(
+		for_user=reviewer_user,
+		title=title,
+		description=description,
+		document_type="PMS Appraisal",
+		document_name=appraisal_doc.name,
+		subject=subject,
+		dedupe=False
+	)
+
+
+def notify_in_app_reviewer_decision_submitted(appraisal_doc, employee_user):
+	"""Reviewer submits appraisal decision/review -> notify employee"""
+	title = f"Reviewer Evaluation Completed ({appraisal_doc.name})"
+	subject = f"Action Required: Reviewer Evaluation Ready ({appraisal_doc.name})"
+	description = f"Your Reviewer has completed the appraisal evaluation for {appraisal_doc.name} (Score: {appraisal_doc.total_score}, Band: {appraisal_doc.rating_band}). Please review and Accept or Request PERC Review."
 	return send_in_app_notification(
 		for_user=employee_user,
 		title=title,

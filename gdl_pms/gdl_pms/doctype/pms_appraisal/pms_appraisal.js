@@ -438,6 +438,91 @@ function get_table_scores(frm) {
 	};
 }
 
+function build_aligned_grid_total_html(wrapper, title_label, col_totals_map) {
+	let $headRow = wrapper.find(".form-grid .grid-heading-row .data-row").first();
+	let $headCols = $headRow.children(".col");
+	if (!$headCols.length) return null;
+
+	// Measure exact rendered pixel width of each header column so totals align pixel-for-pixel
+	let cols_info = [];
+	$headCols.each(function() {
+		let rect = this.getBoundingClientRect();
+		let $col = $(this);
+		cols_info.push({
+			el: this,
+			w: rect.width,
+			fn: $col.attr("data-fieldname") || "",
+			cls: ($col.attr("class") || "col").replace(/\bsortable-col\b/g, "")
+		});
+	});
+
+	let total_w = cols_info.reduce((acc, c) => acc + c.w, 0);
+	if (total_w <= 0) return null;
+
+	// Merge leading non-total columns (checkbox + No. + description/competency) into one wide label cell
+	let first_total_idx = cols_info.findIndex(c => c.fn && col_totals_map[c.fn]);
+	let cells_html = "";
+
+	if (first_total_idx > 0) {
+		let label_w = 0;
+		for (let i = 0; i < first_total_idx; i++) {
+			label_w += cols_info[i].w;
+		}
+		cells_html += `
+			<div class="col pms-total-cell pms-total-label-cell" style="flex: 0 0 ${label_w}px; width: ${label_w}px; max-width: ${label_w}px;">
+				<div class="pms-grid-col-total-label">${frappe.utils.escape_html(title_label)}</div>
+			</div>
+		`;
+		for (let i = first_total_idx; i < cols_info.length; i++) {
+			let c = cols_info[i];
+			let inner = "";
+			if (c.fn && col_totals_map[c.fn]) {
+				let item = col_totals_map[c.fn];
+				inner = `<div class="pms-grid-col-total ${item.cls || ""}" title="${frappe.utils.escape_html(item.title || "")}">${item.html}</div>`;
+			}
+			cells_html += `<div class="${c.cls} pms-total-cell" style="flex: 0 0 ${c.w}px; width: ${c.w}px; max-width: ${c.w}px;" data-total-for="${frappe.utils.escape_html(c.fn)}">${inner}</div>`;
+		}
+	} else {
+		cols_info.forEach(function(c) {
+			let inner = "";
+			if (c.fn && col_totals_map[c.fn]) {
+				let item = col_totals_map[c.fn];
+				inner = `<div class="pms-grid-col-total ${item.cls || ""}" title="${frappe.utils.escape_html(item.title || "")}">${item.html}</div>`;
+			}
+			cells_html += `<div class="${c.cls} pms-total-cell" style="flex: 0 0 ${c.w}px; width: ${c.w}px; max-width: ${c.w}px;" data-total-for="${frappe.utils.escape_html(c.fn)}">${inner}</div>`;
+		});
+	}
+
+	return `
+		<div class="grid-row pms-grid-total-row" style="min-width: ${total_w}px;">
+			<div class="data-row row pms-grid-total-data-row" style="display: flex; flex-wrap: nowrap; min-width: ${total_w}px;">
+				${cells_html}
+			</div>
+		</div>
+	`;
+}
+
+function mount_table_score_footer(wrapper, cls_name) {
+	let $grid = wrapper.find('.form-grid').first();
+	let $gridBody = $grid.find('.grid-body').first();
+	let $footer = wrapper.find('.' + cls_name);
+	if (!$footer.length) {
+		$footer = $('<div class="pms-table-score-footer ' + cls_name + '"></div>');
+	}
+	if ($gridBody.length) {
+		if (!$footer.parent().is($grid) || !$footer.prev().is($gridBody)) {
+			$gridBody.after($footer);
+		}
+	} else if ($grid.length) {
+		if (!$footer.parent().is($grid)) {
+			$grid.append($footer);
+		}
+	} else if (!$footer.parent().length) {
+		wrapper.append($footer);
+	}
+	return $footer;
+}
+
 function render_table_score_footers(frm) {
 	// Remove legacy container above targets if exists
 	$('.pms-appraisal-score-line-container').remove();
@@ -452,101 +537,81 @@ function render_table_score_footers(frm) {
 	// 1. Targets Table Footer
 	if (frm.fields_dict["targets"] && frm.fields_dict["targets"].$wrapper) {
 		let target_wrapper = frm.fields_dict["targets"].$wrapper;
-		let target_grid = target_wrapper.find('.form-grid');
-		let target_footer = target_wrapper.find('.pms-targets-score-footer');
-		if (!target_footer.length) {
-			target_footer = $('<div class="pms-table-score-footer pms-targets-score-footer"></div>');
-			if (target_grid.length) target_grid.after(target_footer);
-			else target_wrapper.append(target_footer);
+		let target_footer = mount_table_score_footer(target_wrapper, 'pms-targets-score-footer');
+
+		let target_map = {
+			weight: {
+				cls: "total-weight",
+				title: __("Total Weight"),
+				html: `<strong>${flt(ts.target_weight, 2).toFixed(2)}</strong>`
+			},
+			self_score: {
+				cls: "total-self",
+				title: __("Total Self Score") + `: ${flt(ts.self_target_score, 2).toFixed(2)} / ${flt(ts.target_weight, 2).toFixed(2)}`,
+				html: `<strong>${flt(ts.self_target_score, 2).toFixed(2)}</strong>`
+			}
+		};
+		if (ts.show_super) {
+			target_map.supervisor_score = {
+				cls: "total-super",
+				title: __("Total Supervisor Score") + `: ${flt(ts.sup_target_score, 2).toFixed(2)} / ${flt(ts.target_weight, 2).toFixed(2)}`,
+				html: `<strong>${flt(ts.sup_target_score, 2).toFixed(2)}</strong>`
+			};
+		}
+		if (ts.show_rev) {
+			target_map.reviewer_score = {
+				cls: "total-rev",
+				title: __("Total Reviewer Score") + `: ${flt(ts.rev_target_score, 2).toFixed(2)} / ${flt(ts.target_weight, 2).toFixed(2)}`,
+				html: `<strong>${flt(ts.rev_target_score, 2).toFixed(2)}</strong>`
+			};
 		}
 
-		let targets_html = `
-			<div class="pms-footer-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: #f8fafc; border: 1px solid #d1d5db; border-top: 2px solid #94a3b8; border-radius: 0 0 8px 8px; padding: 10px 14px; margin-top: -1px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-				<div class="pms-footer-title" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px;">
-					<span style="display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; background: #e0f2fe; color: #0284c7;">
-						<i class="fa fa-bullseye" style="font-size: 13px;"></i>
-					</span>
-					<span>Total Targets Score</span>
-				</div>
-				<div class="pms-footer-badges" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-					<div class="pms-footer-chip chip-weight" style="display: inline-flex; align-items: center; gap: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px 11px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #475569;">
-						<span style="opacity: 0.85;">Total Weight:</span>
-						<strong style="color: #0f172a; font-size: 13.5px;">${flt(ts.target_weight, 2).toFixed(2)}</strong>
-					</div>
-					<div class="pms-footer-chip chip-self" style="display: inline-flex; align-items: center; gap: 5px; background: #eff6ff; border: 1px solid #bfdbfe; padding: 5px 12px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #1d4ed8;">
-						<i class="fa fa-user" style="font-size: 11px; opacity: 0.8;"></i>
-						<span>Total Self Score:</span>
-						<strong style="font-size: 14px; color: #1e40af;">${flt(ts.self_target_score, 2).toFixed(2)}</strong>
-						<span style="font-size: 11px; opacity: 0.8;">/ ${flt(ts.target_weight, 2).toFixed(2)}</span>
-					</div>
-					${ts.show_super ? `
-					<div class="pms-footer-chip chip-supervisor" style="display: inline-flex; align-items: center; gap: 5px; background: #f5f3ff; border: 1px solid #ddd6fe; padding: 5px 12px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #6d28d9;">
-						<i class="fa fa-user-tie" style="font-size: 11px; opacity: 0.8;"></i>
-						<span>Total Supervisor Score:</span>
-						<strong style="font-size: 14px; color: #5b21b6;">${flt(ts.sup_target_score, 2).toFixed(2)}</strong>
-						<span style="font-size: 11px; opacity: 0.8;">/ ${flt(ts.target_weight, 2).toFixed(2)}</span>
-					</div>` : ''}
-					${ts.show_rev ? `
-					<div class="pms-footer-chip chip-reviewer" style="display: inline-flex; align-items: center; gap: 5px; background: #fef3c7; border: 1px solid #fde68a; padding: 5px 12px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #b45309;">
-						<i class="fa fa-gavel" style="font-size: 11px; opacity: 0.8;"></i>
-						<span>Total Reviewer Score:</span>
-						<strong style="font-size: 14px; color: #92400e;">${flt(ts.rev_target_score, 2).toFixed(2)}</strong>
-						<span style="font-size: 11px; opacity: 0.8;">/ ${flt(ts.target_weight, 2).toFixed(2)}</span>
-					</div>` : ''}
-				</div>
-			</div>
-		`;
-		target_footer.html(targets_html);
+		let aligned_targets = build_aligned_grid_total_html(target_wrapper, __("Total Targets Score"), target_map);
+		if (aligned_targets) {
+			target_footer.html(aligned_targets);
+		} else {
+			setTimeout(function() { render_table_score_footers(frm); }, 60);
+		}
 	}
 
 	// 2. Competencies Table Footer
 	if (frm.fields_dict["competencies"] && frm.fields_dict["competencies"].$wrapper) {
 		let comp_wrapper = frm.fields_dict["competencies"].$wrapper;
-		let comp_grid = comp_wrapper.find('.form-grid');
-		let comp_footer = comp_wrapper.find('.pms-competencies-score-footer');
-		if (!comp_footer.length) {
-			comp_footer = $('<div class="pms-table-score-footer pms-competencies-score-footer"></div>');
-			if (comp_grid.length) comp_grid.after(comp_footer);
-			else comp_wrapper.append(comp_footer);
+		let comp_footer = mount_table_score_footer(comp_wrapper, 'pms-competencies-score-footer');
+
+		let comp_map = {
+			weight: {
+				cls: "total-weight",
+				title: __("Total Weight"),
+				html: `<strong>${flt(ts.comp_weight, 2).toFixed(2)}</strong>`
+			},
+			self_rating: {
+				cls: "total-self",
+				title: __("Total Self Score") + `: ${flt(ts.self_comp_score, 2).toFixed(2)} / ${flt(ts.comp_weight, 2).toFixed(2)}`,
+				html: `<strong>${flt(ts.self_comp_score, 2).toFixed(2)}</strong>`
+			}
+		};
+		if (ts.show_super) {
+			comp_map.supervisor_rating = {
+				cls: "total-super",
+				title: __("Total Supervisor Score") + `: ${flt(ts.sup_comp_score, 2).toFixed(2)} / ${flt(ts.comp_weight, 2).toFixed(2)}`,
+				html: `<strong>${flt(ts.sup_comp_score, 2).toFixed(2)}</strong>`
+			};
+		}
+		if (ts.show_rev) {
+			comp_map.reviewer_rating = {
+				cls: "total-rev",
+				title: __("Total Reviewer Score") + `: ${flt(ts.rev_comp_score, 2).toFixed(2)} / ${flt(ts.comp_weight, 2).toFixed(2)}`,
+				html: `<strong>${flt(ts.rev_comp_score, 2).toFixed(2)}</strong>`
+			};
 		}
 
-		let comps_html = `
-			<div class="pms-footer-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: #f8fafc; border: 1px solid #d1d5db; border-top: 2px solid #94a3b8; border-radius: 0 0 8px 8px; padding: 10px 14px; margin-top: -1px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-				<div class="pms-footer-title" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px;">
-					<span style="display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; background: #f3e8ff; color: #7c3aed;">
-						<i class="fa fa-star" style="font-size: 13px;"></i>
-					</span>
-					<span>Total Competency Score</span>
-				</div>
-				<div class="pms-footer-badges" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-					<div class="pms-footer-chip chip-weight" style="display: inline-flex; align-items: center; gap: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px 11px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #475569;">
-						<span style="opacity: 0.85;">Total Weight:</span>
-						<strong style="color: #0f172a; font-size: 13.5px;">${flt(ts.comp_weight, 2).toFixed(2)}</strong>
-					</div>
-					<div class="pms-footer-chip chip-self" style="display: inline-flex; align-items: center; gap: 5px; background: #eff6ff; border: 1px solid #bfdbfe; padding: 5px 12px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #1d4ed8;">
-						<i class="fa fa-user" style="font-size: 11px; opacity: 0.8;"></i>
-						<span>Total Self Score:</span>
-						<strong style="font-size: 14px; color: #1e40af;">${flt(ts.self_comp_score, 2).toFixed(2)}</strong>
-						<span style="font-size: 11px; opacity: 0.8;">/ ${flt(ts.comp_weight, 2).toFixed(2)}</span>
-					</div>
-					${ts.show_super ? `
-					<div class="pms-footer-chip chip-supervisor" style="display: inline-flex; align-items: center; gap: 5px; background: #f5f3ff; border: 1px solid #ddd6fe; padding: 5px 12px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #6d28d9;">
-						<i class="fa fa-user-tie" style="font-size: 11px; opacity: 0.8;"></i>
-						<span>Total Supervisor Score:</span>
-						<strong style="font-size: 14px; color: #5b21b6;">${flt(ts.sup_comp_score, 2).toFixed(2)}</strong>
-						<span style="font-size: 11px; opacity: 0.8;">/ ${flt(ts.comp_weight, 2).toFixed(2)}</span>
-					</div>` : ''}
-					${ts.show_rev ? `
-					<div class="pms-footer-chip chip-reviewer" style="display: inline-flex; align-items: center; gap: 5px; background: #fef3c7; border: 1px solid #fde68a; padding: 5px 12px; border-radius: 18px; font-size: 12.5px; font-weight: 600; color: #b45309;">
-						<i class="fa fa-gavel" style="font-size: 11px; opacity: 0.8;"></i>
-						<span>Total Reviewer Score:</span>
-						<strong style="font-size: 14px; color: #92400e;">${flt(ts.rev_comp_score, 2).toFixed(2)}</strong>
-						<span style="font-size: 11px; opacity: 0.8;">/ ${flt(ts.comp_weight, 2).toFixed(2)}</span>
-					</div>` : ''}
-				</div>
-			</div>
-		`;
-		comp_footer.html(comps_html);
+		let aligned_comps = build_aligned_grid_total_html(comp_wrapper, __("Total Competency Score"), comp_map);
+		if (aligned_comps) {
+			comp_footer.html(aligned_comps);
+		} else {
+			setTimeout(function() { render_table_score_footers(frm); }, 60);
+		}
 	}
 }
 
@@ -876,7 +941,8 @@ function apply_reviews_permissions(frm, can_edit_sup, can_edit_rev) {
 				}
 				if (row.toggle_editable) {
 					row.toggle_editable(fn, can_edit);
-				} else if (row.toggle_enable) {
+				}
+				if (row.toggle_enable) {
 					row.toggle_enable(fn, can_edit);
 				}
 			});
@@ -1069,12 +1135,12 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 
 		frm.set_df_property("appraisal_status", "hidden", 0);
 		frm.toggle_display("appraisal_status", true);
-		frm.set_df_property("total_targets_score", "hidden", 0);
-		frm.toggle_display("total_targets_score", true);
-		frm.set_df_property("total_competency_score", "hidden", 0);
-		frm.toggle_display("total_competency_score", true);
-		frm.set_df_property("total_score", "hidden", 0);
-		frm.toggle_display("total_score", true);
+		frm.set_df_property("total_targets_score", "hidden", 1);
+		frm.toggle_display("total_targets_score", false);
+		frm.set_df_property("total_competency_score", "hidden", 1);
+		frm.toggle_display("total_competency_score", false);
+		frm.set_df_property("total_score", "hidden", 1);
+		frm.toggle_display("total_score", false);
 		frm.set_df_property("rating_band", "hidden", 0);
 		frm.toggle_display("rating_band", true);
 
@@ -1088,18 +1154,18 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 
 		// Rebuild targets columns for appraisal mode
 		let target_appraisal_cols = [
-			{ fieldname: "target_description", in_list_view: 1, columns: show_rev ? 2 : (show_super ? 3 : 3), hidden: 0, read_only: 1 },
+			{ fieldname: "target_description", in_list_view: 1, columns: show_rev ? 2 : 2, hidden: 0, read_only: 1 },
 			{ fieldname: "weight", in_list_view: 1, columns: 1, hidden: 0, read_only: 1 },
 			{ fieldname: "target_reviews", in_list_view: 0, hidden: 1 },
 			{ fieldname: "reviewer_comments", in_list_view: 0, hidden: 1 },
 			{ fieldname: "remark", in_list_view: 0, hidden: 1 },
 			{ fieldname: "self_score", in_list_view: 1, columns: 1, hidden: 0 },
-			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 2 : (show_super ? 2 : 3), hidden: 0, label: __("Self Remarks") },
-			{ fieldname: "evidence", in_list_view: 1, columns: show_rev ? 1 : 2, hidden: 0 },
+			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 3 : (show_super ? 3 : 4), hidden: 0, label: __("Self Remarks") },
+			{ fieldname: "evidence", in_list_view: 1, columns: 1, hidden: 0 },
 			{ fieldname: "supervisor_score", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
-			{ fieldname: "supervisor_remark", in_list_view: show_super ? 1 : 0, columns: show_rev ? 1 : 2, hidden: show_super ? 0 : 1 },
+			{ fieldname: "supervisor_remark", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
 			{ fieldname: "reviewer_score", in_list_view: show_rev ? 1 : 0, columns: 1, hidden: show_rev ? 0 : 1 },
-			{ fieldname: "reviewer_remark", in_list_view: show_rev ? 1 : 0, columns: 2, hidden: show_rev ? 0 : 1 }
+			{ fieldname: "reviewer_remark", in_list_view: show_rev ? 1 : 0, columns: 1, hidden: show_rev ? 0 : 1 }
 		];
 		rebuild_grid_columns(frm, "targets", "PMS Target", target_appraisal_cols, mode_key);
 		if (frm.fields_dict["targets"] && frm.fields_dict["targets"].grid) {
@@ -1108,15 +1174,15 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 
 		// Rebuild competencies columns for appraisal mode
 		let comp_appraisal_cols = [
-			{ fieldname: "competency", in_list_view: 1, columns: show_rev ? 2 : (show_super ? 2 : 3), hidden: 0, read_only: 1 },
-			{ fieldname: "definition", in_list_view: 1, columns: show_rev ? 3 : (show_super ? 3 : 4), hidden: 0, read_only: 1 },
+			{ fieldname: "competency", in_list_view: 1, columns: 2, hidden: 0, read_only: 1 },
+			{ fieldname: "definition", in_list_view: 1, columns: show_rev ? 2 : (show_super ? 2 : 3), hidden: 0, read_only: 1 },
 			{ fieldname: "weight", in_list_view: 1, columns: 1, hidden: 0, read_only: 1 },
 			{ fieldname: "self_rating", in_list_view: 1, columns: 1, hidden: 0 },
-			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 2 : (show_super ? 2 : 3), hidden: 0, label: __("Self Remarks") },
+			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 3 : (show_super ? 3 : 4), hidden: 0, label: __("Self Remarks") },
 			{ fieldname: "supervisor_rating", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
-			{ fieldname: "supervisor_remark", in_list_view: show_super ? 1 : 0, columns: show_rev ? 1 : 2, hidden: show_super ? 0 : 1 },
+			{ fieldname: "supervisor_remark", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
 			{ fieldname: "reviewer_rating", in_list_view: show_rev ? 1 : 0, columns: 1, hidden: show_rev ? 0 : 1 },
-			{ fieldname: "reviewer_remark", in_list_view: show_rev ? 1 : 0, columns: 2, hidden: show_rev ? 0 : 1 }
+			{ fieldname: "reviewer_remark", in_list_view: show_rev ? 1 : 0, columns: 1, hidden: show_rev ? 0 : 1 }
 		];
 		rebuild_grid_columns(frm, "competencies", "PMS Competency Score", comp_appraisal_cols, mode_key);
 		if (frm.fields_dict["competencies"] && frm.fields_dict["competencies"].grid) {
@@ -2035,6 +2101,150 @@ function render_plan_history(frm) {
 	});
 }
 
+function setup_collapsible_footer_sections(frm) {
+	if (!frm || !frm.$wrapper) return;
+
+	// Default expand Performance Plan History & Audit Trail (while keeping it collapsible)
+	if (frm.fields_dict && frm.fields_dict.plan_history_section && typeof frm.fields_dict.plan_history_section.collapse === "function") {
+		if (!frm._pms_history_init_for || frm._pms_history_init_for !== frm.docname) {
+			frm._pms_history_init_for = frm.docname;
+			frm.fields_dict.plan_history_section.collapse(false);
+		}
+	}
+
+	// Reset footer collapse defaults when switching documents
+	if (frm._pms_footer_init_for !== frm.docname) {
+		frm._pms_footer_init_for = frm.docname;
+		frm._pms_comments_expanded = false;
+		frm._pms_activity_expanded = false;
+	}
+
+	if (!frm._pms_footer_render_bound) {
+		frm._pms_footer_render_bound = true;
+		$(frm.wrapper).on("render_complete.pmsFooter", function() {
+			setTimeout(function() {
+				apply_collapsible_footer_state(frm);
+			}, 30);
+		});
+	}
+
+	// Hook frm.timeline.refresh & render_timeline_items so Activity stays collapsed after async timeline renders
+	if (frm.timeline && !frm.timeline._pms_collapse_patched) {
+		frm.timeline._pms_collapse_patched = true;
+		let orig_tl_refresh = frm.timeline.refresh;
+		frm.timeline.refresh = function() {
+			let res = orig_tl_refresh ? orig_tl_refresh.apply(this, arguments) : undefined;
+			apply_collapsible_footer_state(frm);
+			return res;
+		};
+		if (typeof frm.timeline.render_timeline_items === "function") {
+			let orig_render_items = frm.timeline.render_timeline_items;
+			frm.timeline.render_timeline_items = function() {
+				let res = orig_render_items.apply(this, arguments);
+				apply_collapsible_footer_state(frm);
+				return res;
+			};
+		}
+	}
+
+	apply_collapsible_footer_state(frm);
+	[80, 250, 600].forEach(function(delay) {
+		setTimeout(function() {
+			apply_collapsible_footer_state(frm);
+		}, delay);
+	});
+}
+
+function apply_collapsible_footer_state(frm) {
+	if (!frm || !frm.$wrapper) return;
+	let $footer = frm.$wrapper.find(".form-footer");
+	if (!$footer.length) return;
+
+	let chevron_svg = '<span class="pms-footer-chevron" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg></span>';
+
+	// 1. Comments Section (default collapsed)
+	let $commentWrap = $footer.find(".comment-input-wrapper");
+	let $commentHeader = $commentWrap.find(".comment-input-header");
+	if ($commentHeader.length) {
+		if (typeof frm._pms_comments_expanded === "undefined") {
+			frm._pms_comments_expanded = false;
+		}
+		$commentHeader.addClass("pms-collapsible-footer-header");
+		if (!$commentHeader.find(".pms-footer-chevron").length) {
+			$commentHeader.children().first().append(chevron_svg);
+		}
+		let sync_comments = function() {
+			let expanded = !!frm._pms_comments_expanded;
+			$commentHeader.toggleClass("is-expanded", expanded);
+			$commentWrap.find(".comment-input-container").toggle(expanded);
+			if (!expanded) {
+				$commentWrap.find(".btn-comment").hide();
+			} else {
+				$commentWrap.find(".btn-comment").css("display", "");
+			}
+		};
+		sync_comments();
+		$commentHeader.off("click.pmsCollapse").on("click.pmsCollapse", function() {
+			frm._pms_comments_expanded = !frm._pms_comments_expanded;
+			sync_comments();
+		});
+	}
+
+	// 2. Activity Section (default collapsed)
+	let $timeline = $footer.find(".timeline .new-timeline");
+	let $activityHeader = $timeline.find(".timeline-item.activity-title");
+	if ($activityHeader.length) {
+		if (typeof frm._pms_activity_expanded === "undefined") {
+			frm._pms_activity_expanded = false;
+		}
+		$activityHeader.addClass("pms-collapsible-footer-header");
+		if (!$activityHeader.find(".pms-footer-chevron").length) {
+			$activityHeader.find("h4").first().append(chevron_svg);
+		}
+		let sync_activity = function() {
+			let expanded = !!frm._pms_activity_expanded;
+			$activityHeader.toggleClass("is-expanded", expanded);
+			$timeline.find(".timeline-items").toggle(expanded);
+			$activityHeader.find(".show-all-activity").toggle(expanded);
+		};
+		sync_activity();
+		$activityHeader.off("click.pmsCollapse").on("click.pmsCollapse", function(e) {
+			if ($(e.target).closest(".show-all-activity").length) return;
+			frm._pms_activity_expanded = !frm._pms_activity_expanded;
+			sync_activity();
+		});
+	}
+}
+
+function validate_stage_scores_client(frm, target_field, comp_field, role_label) {
+	let targets = frm.doc.targets || [];
+	for (let i = 0; i < targets.length; i++) {
+		let val = targets[i][target_field];
+		if (val === null || val === undefined || val === "" || flt(val) <= 0) {
+			frappe.msgprint({
+				title: __("Score Required"),
+				indicator: "red",
+				message: __("{0} score for Target #{1} cannot be blank or 0.", [role_label, targets[i].idx || (i + 1)])
+			});
+			return false;
+		}
+	}
+	let comps = frm.doc.competencies || [];
+	for (let i = 0; i < comps.length; i++) {
+		let val = comps[i][comp_field];
+		if (val === null || val === undefined || val === "" || flt(val) <= 0) {
+			let label = comps[i].competency || ("#" + (comps[i].idx || (i + 1)));
+			frappe.msgprint({
+				title: __("Rating Required"),
+				indicator: "red",
+				message: __("{0} rating for Competency #{1} ({2}) cannot be blank or 0.", [role_label, comps[i].idx || (i + 1), label])
+			});
+			return false;
+		}
+	}
+	return true;
+}
+
 frappe.ui.form.on("PMS Appraisal", {
 	plan_agreement: function(frm) {
 		render_plan_agreement(frm);
@@ -2118,6 +2328,7 @@ frappe.ui.form.on("PMS Appraisal", {
 	},
 
 	refresh(frm) {
+		setup_collapsible_footer_sections(frm);
 		if (!frm._pms_hide_bound && frm.page && frm.page.wrapper) {
 			frm._pms_hide_bound = true;
 			$(frm.page.wrapper).on("hide.pmsFreshLoad", function() {
@@ -2361,6 +2572,9 @@ frappe.ui.form.on("PMS Appraisal", {
 							});
 
 							frm.page.add_inner_button(__("Submit Self-Appraisal"), function() {
+								if (!validate_stage_scores_client(frm, "self_score", "self_rating", __("Self"))) {
+									return;
+								}
 								let non_pdf = (frm.doc.targets || []).find(t => {
 									if (!t.evidence) return false;
 									let c = String(t.evidence).split("?")[0].toLowerCase().trim();
@@ -2418,6 +2632,9 @@ frappe.ui.form.on("PMS Appraisal", {
 							});
 
 							frm.page.add_inner_button(__("Submit Supervisor Review"), function() {
+								if (!validate_stage_scores_client(frm, "supervisor_score", "supervisor_rating", __("Supervisor"))) {
+									return;
+								}
 								pms_guard_unsaved_action(
 									frm,
 									__("Submit Supervisor Review"),
@@ -2518,6 +2735,9 @@ frappe.ui.form.on("PMS Appraisal", {
 								: __("Submit your reviewer evaluation and scores?");
 
 							frm.page.add_inner_button(btn_title, function() {
+								if (!validate_stage_scores_client(frm, "reviewer_score", "reviewer_rating", __("Reviewer"))) {
+									return;
+								}
 								frappe.confirm(
 									confirm_msg,
 									function() {
@@ -3178,6 +3398,11 @@ frappe.ui.form.on("PMS Appraisal", {
 				}
 			}
 			apply_reviews_permissions(frm, can_edit_sup, can_edit_rev);
+			[0, 60].forEach(function(delay) {
+				setTimeout(function() {
+					apply_reviews_permissions(frm, can_edit_sup, can_edit_rev);
+				}, delay);
+			});
 		}
 	},
 	targets_remove: function(frm) {

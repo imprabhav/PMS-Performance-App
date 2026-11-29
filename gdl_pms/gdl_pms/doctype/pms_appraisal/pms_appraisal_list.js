@@ -919,9 +919,9 @@ function setup_pms_scope_system(listview) {
 				if (ctx.is_supervisor && !ctx.is_reviewer && !ctx.is_admin && !ctx.is_supervisor_2) {
 					filters_to_add.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review"], false]);
 				} else if (ctx.is_reviewer && !ctx.is_supervisor && !ctx.is_admin && !ctx.is_supervisor_2) {
-					filters_to_add.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Reviewer Review", "Pending Reviewer Evaluation"], false]);
+					filters_to_add.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Reviewer Review", "Pending Reviewer Evaluation", "Disputed - Pending Reviewer"], false]);
 				} else {
-					filters_to_add.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review", "Pending Reviewer Review", "Pending Reviewer Evaluation"], false]);
+					filters_to_add.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review", "Pending Reviewer Review", "Pending Reviewer Evaluation", "Disputed - Pending Reviewer"], false]);
 				}
 			} else {
 				if (ctx.is_supervisor && !ctx.is_reviewer && !ctx.is_admin && !ctx.is_supervisor_2) {
@@ -963,9 +963,9 @@ function setup_pms_scope_system(listview) {
 					if (ctx.is_supervisor && !ctx.is_reviewer && !ctx.is_admin && !ctx.is_supervisor_2) {
 						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review"]]);
 					} else if (ctx.is_reviewer && !ctx.is_supervisor && !ctx.is_admin && !ctx.is_supervisor_2) {
-						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Reviewer Review", "Pending Reviewer Evaluation"]]);
+						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Reviewer Review", "Pending Reviewer Evaluation", "Disputed - Pending Reviewer"]]);
 					} else {
-						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review", "Pending Reviewer Review", "Pending Reviewer Evaluation"]]);
+						args.filters.push(["PMS Appraisal", "appraisal_status", "in", ["Pending Supervisor Evaluation", "Pending Supervisor Review", "Pending Reviewer Review", "Pending Reviewer Evaluation", "Disputed - Pending Reviewer"]]);
 					}
 				} else {
 					if (ctx.is_supervisor && !ctx.is_reviewer && !ctx.is_admin && !ctx.is_supervisor_2) {

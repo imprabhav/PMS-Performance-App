@@ -323,6 +323,7 @@
    "label": "Agreement Declaration"
   },
   {
+   "collapsible": 1,
    "fieldname": "plan_history_section",
    "fieldtype": "Section Break",
    "label": "Performance Plan History & Audit Trail"

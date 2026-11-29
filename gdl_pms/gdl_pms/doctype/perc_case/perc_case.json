@@ -2,6 +2,7 @@
  "actions": [],
  "allow_bulk_edit": 1,
  "allow_rename": 1,
+ "autoname": "format:PERC-{YYYY}-{####}",
  "creation": "2026-08-20 15:13:26.977366",
  "doctype": "DocType",
  "editable_grid": 1,
@@ -10,6 +11,7 @@
   "appraisal",
   "raised_by",
   "justification",
+  "hearing_date",
   "committee_members",
   "hearing_notes",
   "final_score",
@@ -40,6 +42,12 @@
    "reqd": 1
   },
   {
+   "fieldname": "hearing_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Hearing / Decision Date"
+  },
+  {
    "fieldname": "committee_members",
    "fieldtype": "Table",
    "label": "Committee Members",
@@ -53,6 +61,7 @@
   {
    "fieldname": "final_score",
    "fieldtype": "Float",
+   "in_list_view": 1,
    "label": "Final Score",
    "precision": "2"
   },
@@ -77,6 +86,7 @@
  "modified_by": "Administrator",
  "module": "GDL PMS",
  "name": "PERC Case",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {

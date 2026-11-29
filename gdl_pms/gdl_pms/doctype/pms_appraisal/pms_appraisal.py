@@ -383,6 +383,23 @@ def activate_appraisal_phase(docname):
     return "Appraisal Phase Activated"
 
 
+def _validate_stage_scores(doc, target_field, comp_field, role_label):
+    """Ensure every Target score and Competency rating for the given stage is > 0 (not blank or 0)."""
+    for idx, t in enumerate(doc.targets or [], start=1):
+        val = getattr(t, target_field, None)
+        if val is None or val == "" or flt(val) <= 0:
+            frappe.throw(
+                _("{0} score for Target #{1} cannot be blank or 0.").format(role_label, idx)
+            )
+    for idx, c in enumerate(doc.competencies or [], start=1):
+        val = getattr(c, comp_field, None)
+        if val is None or val == "" or flt(val) <= 0:
+            label = c.competency or f"#{idx}"
+            frappe.throw(
+                _("{0} rating for Competency #{1} ({2}) cannot be blank or 0.").format(role_label, idx, label)
+            )
+
+
 @frappe.whitelist()
 def submit_self_assessment(docname, employee_remarks=None, target_data=None, competency_data=None):
     """
@@ -431,6 +448,8 @@ def submit_self_assessment(docname, employee_remarks=None, target_data=None, com
 
     if employee_remarks:
         doc.employee_overall_remarks = employee_remarks
+
+    _validate_stage_scores(doc, "self_score", "self_rating", "Self")
 
     # Populate targets and competency scores
     work_score = sum(flt(t.self_score or 0) for t in doc.targets)
@@ -500,6 +519,8 @@ def submit_supervisor_review(docname, supervisor_remarks=None, target_data=None,
     if supervisor_remarks:
         doc.supervisor_overall_remarks = supervisor_remarks
 
+    _validate_stage_scores(doc, "supervisor_score", "supervisor_rating", "Supervisor")
+
     # Compute provisional total score & rating band
     work_score = sum(flt(t.supervisor_score or 0) for t in doc.targets)
     comp_score = sum(flt(c.supervisor_rating or 0) for c in doc.competencies)
@@ -514,18 +535,31 @@ def submit_supervisor_review(docname, supervisor_remarks=None, target_data=None,
     frappe.db.commit()
 
     try:
-        from gdl_pms.email_service import notify_supervisor_scores_submitted
+        from gdl_pms.email_service import (
+            notify_supervisor_scores_submitted,
+            notify_supervisor_scores_submitted_reviewer,
+        )
         emp_email = _get_employee_email(doc.employee)
         if emp_email:
             notify_supervisor_scores_submitted(doc, emp_email)
+        rev_email = _get_employee_email(doc.reviewer_snapshot)
+        if rev_email:
+            notify_supervisor_scores_submitted_reviewer(doc, rev_email)
     except Exception as e:
         frappe.logger().error(f"Failed sending supervisor review email: {str(e)}")
 
     try:
-        from gdl_pms.notification_service import notify_in_app_supervisor_scores_submitted, _get_employee_user_id
+        from gdl_pms.notification_service import (
+            notify_in_app_supervisor_scores_submitted,
+            notify_in_app_supervisor_scores_submitted_reviewer,
+            _get_employee_user_id,
+        )
         emp_user = _get_employee_user_id(doc.employee)
         if emp_user:
             notify_in_app_supervisor_scores_submitted(doc, emp_user)
+        rev_user = _get_employee_user_id(doc.reviewer_snapshot)
+        if rev_user:
+            notify_in_app_supervisor_scores_submitted_reviewer(doc, rev_user)
     except Exception as e:
         frappe.logger().error(f"Failed sending supervisor review in-app notification: {str(e)}")
 
@@ -564,6 +598,14 @@ def accept_supervisor_scores(docname):
             )
     except Exception as e:
         frappe.logger().error(f"Failed sending reviewer email notification: {str(e)}")
+
+    try:
+        from gdl_pms.notification_service import notify_in_app_reviewer_review_pending, _get_employee_user_id
+        rev_user = _get_employee_user_id(doc.reviewer_snapshot)
+        if rev_user:
+            notify_in_app_reviewer_review_pending(doc, rev_user)
+    except Exception as e:
+        frappe.logger().error(f"Failed sending reviewer in-app notification: {str(e)}")
 
     return "Forwarded to Reviewer"
 
@@ -650,6 +692,8 @@ def submit_reviewer_decision(docname, reviewer_remarks=None, target_data=None, c
     if reviewer_remarks:
         doc.reviewer_overall_remarks = reviewer_remarks
 
+    _validate_stage_scores(doc, "reviewer_score", "reviewer_rating", "Reviewer")
+
     # Re-compute total score based on reviewer decisions
     work_score = sum(flt(t.reviewer_score) if (t.reviewer_score is not None and t.reviewer_score != "" and flt(t.reviewer_score) > 0) else flt(t.supervisor_score or 0) for t in doc.targets)
     comp_score = sum(flt(c.reviewer_rating) if (c.reviewer_rating is not None and c.reviewer_rating != "" and flt(c.reviewer_rating) > 0) else flt(c.supervisor_rating or 0) for c in doc.competencies)
@@ -662,6 +706,23 @@ def submit_reviewer_decision(docname, reviewer_remarks=None, target_data=None, c
     doc.add_comment("Comment", f"Reviewer dispute resolution submitted by {frappe.session.user}. Validated Score: {doc.total_score} ({doc.rating_band}).")
     doc.save(ignore_permissions=True)
     frappe.db.commit()
+
+    try:
+        from gdl_pms.email_service import notify_reviewer_decision_submitted
+        emp_email = _get_employee_email(doc.employee)
+        if emp_email:
+            notify_reviewer_decision_submitted(doc, emp_email)
+    except Exception as e:
+        frappe.logger().error(f"Failed sending reviewer decision email: {str(e)}")
+
+    try:
+        from gdl_pms.notification_service import notify_in_app_reviewer_decision_submitted, _get_employee_user_id
+        emp_user = _get_employee_user_id(doc.employee)
+        if emp_user:
+            notify_in_app_reviewer_decision_submitted(doc, emp_user)
+    except Exception as e:
+        frappe.logger().error(f"Failed sending reviewer decision in-app notification: {str(e)}")
+
     return "Reviewer Decision Submitted"
 
 
@@ -2113,9 +2174,9 @@ def get_user_performance_context():
             if is_supervisor or is_admin:
                 appr_conditions.append("(supervisor_snapshot = %(emp)s and appraisal_status in ('Pending Supervisor Evaluation', 'Pending Supervisor Review'))")
             if is_reviewer or is_admin:
-                appr_conditions.append("(reviewer_snapshot = %(emp)s and appraisal_status in ('Pending Reviewer Review', 'Pending Reviewer Evaluation'))")
+                appr_conditions.append("(reviewer_snapshot = %(emp)s and appraisal_status in ('Pending Reviewer Review', 'Pending Reviewer Evaluation', 'Disputed - Pending Reviewer'))")
             if is_supervisor_2 or is_admin:
-                appr_conditions.append("((supervisor_2_snapshot = %(emp)s or employee in (select name from `tabEmployee` where supervisor_2 = %(emp)s)) and appraisal_status in ('Pending Supervisor Evaluation', 'Pending Supervisor Review', 'Pending Reviewer Review', 'Pending Reviewer Evaluation'))")
+                appr_conditions.append("((supervisor_2_snapshot = %(emp)s or employee in (select name from `tabEmployee` where supervisor_2 = %(emp)s)) and appraisal_status in ('Pending Supervisor Evaluation', 'Pending Supervisor Review', 'Pending Reviewer Review', 'Pending Reviewer Evaluation', 'Disputed - Pending Reviewer'))")
 
             if appr_conditions:
                 cond_str = " or ".join(appr_conditions)
@@ -2126,7 +2187,7 @@ def get_user_performance_context():
         elif is_admin:
             pending_appraisal_count = frappe.db.sql("""
                 select count(*) from `tabPMS Appraisal`
-                where appraisal_status in ('Pending Supervisor Evaluation', 'Pending Supervisor Review', 'Pending Reviewer Review', 'Pending Reviewer Evaluation')
+                where appraisal_status in ('Pending Supervisor Evaluation', 'Pending Supervisor Review', 'Pending Reviewer Review', 'Pending Reviewer Evaluation', 'Disputed - Pending Reviewer')
             """)[0][0]
 
         if emp_id:

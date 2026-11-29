@@ -199,14 +199,14 @@ def get_supervisor_dashboard_data():
 
         pending_appr_filter = {"plan_status": "Pending Supervisor Approval", "supervisor_snapshot": emp_id}
         pending_amd_filter = {"status": "Pending Supervisor Approval", "supervisor_snapshot": emp_id}
-        pending_eval_filter = {"appraisal_status": "Pending Supervisor Review", "supervisor_snapshot": emp_id}
+        pending_eval_filter = {"appraisal_status": ["in", ["Pending Supervisor Review", "Pending Supervisor Evaluation"]], "supervisor_snapshot": emp_id}
         team_plans_filter = {"supervisor_snapshot": emp_id}
         approved_plans_filter = {"plan_status": "Approved", "supervisor_snapshot": emp_id}
     else:
         team_employee_count = frappe.db.count("Employee", filters={"status": "Active"})
         pending_appr_filter = {"plan_status": "Pending Supervisor Approval"}
         pending_amd_filter = {"status": "Pending Supervisor Approval"}
-        pending_eval_filter = {"appraisal_status": "Pending Supervisor Review"}
+        pending_eval_filter = {"appraisal_status": ["in", ["Pending Supervisor Review", "Pending Supervisor Evaluation"]]}
         team_plans_filter = {}
         approved_plans_filter = {"plan_status": "Approved"}
 
@@ -214,7 +214,7 @@ def get_supervisor_dashboard_data():
     pending_appraisals = frappe.db.count("PMS Appraisal", filters=pending_appr_filter)
     pending_amendments = frappe.db.count("PMS Plan Amendment", filters=pending_amd_filter)
     pending_evaluations = frappe.db.count("PMS Appraisal", filters=pending_eval_filter)
-    total_pending = pending_appraisals + pending_amendments + pending_evaluations
+    total_pending = pending_appraisals + pending_amendments
 
     total_team_plans = frappe.db.count("PMS Appraisal", filters=team_plans_filter)
     approved_plans = frappe.db.count("PMS Appraisal", filters=approved_plans_filter)
@@ -294,6 +294,7 @@ def get_supervisor_dashboard_data():
         "display_name": display_name,
         "counts": {
             "pending_approvals": total_pending,
+            "pending_appraisal_approvals": pending_evaluations,
             "team_plans": total_team_plans,
             "team_members": team_employee_count,
             "active_cycles": len(cycles),
@@ -335,14 +336,14 @@ def get_reviewer_dashboard_data():
 
         pending_appr_filter = {"plan_status": "Pending Reviewer Approval", "reviewer_snapshot": emp_id}
         pending_amd_filter = {"status": "Pending Reviewer Approval", "reviewer_snapshot": emp_id}
-        pending_disp_filter = {"appraisal_status": ["in", ["Disputed - Pending Reviewer", "Pending Reviewer Review"]], "reviewer_snapshot": emp_id}
+        pending_disp_filter = {"appraisal_status": ["in", ["Disputed - Pending Reviewer", "Pending Reviewer Review", "Pending Reviewer Evaluation"]], "reviewer_snapshot": emp_id}
         dept_plans_filter = {"reviewer_snapshot": emp_id}
         finalized_plans_filter = {"plan_status": "Approved", "reviewer_snapshot": emp_id}
     else:
         reviewer_employee_count = frappe.db.count("Employee", filters={"status": "Active"})
         pending_appr_filter = {"plan_status": "Pending Reviewer Approval"}
         pending_amd_filter = {"status": "Pending Reviewer Approval"}
-        pending_disp_filter = {"appraisal_status": ["in", ["Disputed - Pending Reviewer", "Pending Reviewer Review"]]}
+        pending_disp_filter = {"appraisal_status": ["in", ["Disputed - Pending Reviewer", "Pending Reviewer Review", "Pending Reviewer Evaluation"]]}
         dept_plans_filter = {}
         finalized_plans_filter = {"plan_status": "Approved"}
 
@@ -350,7 +351,7 @@ def get_reviewer_dashboard_data():
     pending_appraisals = frappe.db.count("PMS Appraisal", filters=pending_appr_filter)
     pending_amendments = frappe.db.count("PMS Plan Amendment", filters=pending_amd_filter)
     pending_disputes = frappe.db.count("PMS Appraisal", filters=pending_disp_filter)
-    total_pending = pending_appraisals + pending_amendments + pending_disputes
+    total_pending = pending_appraisals + pending_amendments
 
     total_dept_plans = frappe.db.count("PMS Appraisal", filters=dept_plans_filter)
     finalized_plans = frappe.db.count("PMS Appraisal", filters=finalized_plans_filter)
@@ -430,6 +431,7 @@ def get_reviewer_dashboard_data():
         "display_name": display_name,
         "counts": {
             "pending_reviews": total_pending,
+            "pending_appraisal_reviews": pending_disputes,
             "dept_plans": total_dept_plans,
             "team_members": reviewer_employee_count,
             "active_cycles": len(cycles),

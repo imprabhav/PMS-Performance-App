@@ -458,6 +458,46 @@ def notify_amendment_approved(amendment_doc, employee_email, stage="final"):
     )
 
 
+def notify_amendment_submitted(amendment_doc, recipient_email, level="Supervisor"):
+    """Triggered when Plan Amendment is submitted to Supervisor or forwarded to Reviewer."""
+    emp_name = amendment_doc.get("employee_name") or amendment_doc.get("employee")
+    details = {
+        "Amendment ID": amendment_doc.name,
+        "Employee": f"{emp_name} ({amendment_doc.get('employee')})",
+        "Approval Level": level,
+        "Action Required": "Review and Approve or Return the Plan Amendment"
+    }
+    msg = (
+        f"<p>A Plan Amendment (<strong>{amendment_doc.name}</strong>) for <strong>{emp_name}</strong> "
+        f"requires your {level} review and approval.</p>"
+    )
+    return send_pms_email(
+        recipients=recipient_email,
+        subject=f"Action Required: Plan Amendment Pending {level} Approval ({emp_name})",
+        title=f"Plan Amendment Pending {level} Approval",
+        message=msg,
+        details=details
+    )
+
+
+def notify_amendment_returned(amendment_doc, employee_email, remark, returned_by_role="Supervisor"):
+    """Triggered when Supervisor or Reviewer returns Plan Amendment to Employee."""
+    details = {
+        "Amendment ID": amendment_doc.name,
+        "Returned By": returned_by_role,
+        "Reason / Remarks": remark or "Please review the notes and adjust your revised targets.",
+        "Action Required": "Update your Plan Amendment and re-submit for approval"
+    }
+    msg = f"<p>Your Plan Amendment (<strong>{amendment_doc.name}</strong>) has been returned by your {returned_by_role} with revision remarks.</p>"
+    return send_pms_email(
+        recipients=employee_email,
+        subject=f"Revision Required: Plan Amendment ({amendment_doc.name})",
+        title="Plan Amendment Returned for Revision",
+        message=msg,
+        details=details
+    )
+
+
 def notify_self_assessment_submitted(appraisal_doc, supervisor_email):
     """Triggered when Employee submits their Self-Assessment."""
     emp_name = appraisal_doc.get("employee_name") or appraisal_doc.get("employee")
@@ -487,6 +527,41 @@ def notify_supervisor_scores_submitted(appraisal_doc, employee_email):
         recipients=employee_email,
         subject=f"Review Ready: Supervisor Evaluation Completed ({appraisal_doc.name})",
         title="Supervisor Evaluation Scores Ready",
+        message=msg,
+        details=details
+    )
+
+
+def notify_supervisor_scores_submitted_reviewer(appraisal_doc, reviewer_email):
+    """Triggered when Supervisor completes evaluation scores -> notify Reviewer."""
+    emp_name = appraisal_doc.get("employee_name") or appraisal_doc.get("employee")
+    details = {
+        "Appraisal ID": appraisal_doc.name,
+        "Employee": f"{emp_name} ({appraisal_doc.get('employee')})",
+        "Current Status": "Pending Employee Acceptance"
+    }
+    msg = f"<p>Supervisor evaluation and scores have been submitted for <strong>{emp_name}</strong> ({appraisal_doc.name}). It is currently awaiting employee acceptance before moving to your Reviewer queue.</p>"
+    return send_pms_email(
+        recipients=reviewer_email,
+        subject=f"Supervisor Evaluation Submitted: {emp_name} ({appraisal_doc.name})",
+        title="Supervisor Evaluation Submitted",
+        message=msg,
+        details=details
+    )
+
+
+def notify_reviewer_decision_submitted(appraisal_doc, employee_email):
+    """Triggered when Reviewer submits appraisal decision/review -> notify Employee."""
+    details = {
+        "Appraisal ID": appraisal_doc.name,
+        "Validated Score": f"{appraisal_doc.total_score} ({appraisal_doc.rating_band})",
+        "Action Required": "Log in to review Reviewer scores and either Accept or Request PERC Review"
+    }
+    msg = "<p>Your Reviewer has completed their appraisal evaluation. Please log in to review the validated scores and accept the decision or request a PERC review.</p>"
+    return send_pms_email(
+        recipients=employee_email,
+        subject=f"Action Required: Reviewer Evaluation Completed ({appraisal_doc.name})",
+        title="Reviewer Evaluation Completed",
         message=msg,
         details=details
     )

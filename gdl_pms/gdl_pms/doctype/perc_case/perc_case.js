@@ -21,6 +21,7 @@ frappe.ui.form.on("PERC Case", {
 		}
 
 		const is_hr =
+			frappe.user.has_role("PMS HR Admin") ||
 			frappe.user.has_role("HR Admin") ||
 			frappe.user.has_role("HR Manager") ||
 			frappe.user.has_role("System Manager");
@@ -31,6 +32,10 @@ frappe.ui.form.on("PERC Case", {
 				function () {
 					if (frm.doc.final_score === null || frm.doc.final_score === undefined || frm.doc.final_score === "") {
 						frappe.msgprint(__("Please enter the Final Score decided by the PERC Committee before resolving."));
+						return;
+					}
+					if (flt(frm.doc.final_score) < 0 || flt(frm.doc.final_score) > 100) {
+						frappe.msgprint(__("Final Score must be between 0 and 100."));
 						return;
 					}
 					if (!frm.doc.minutes_attachment) {

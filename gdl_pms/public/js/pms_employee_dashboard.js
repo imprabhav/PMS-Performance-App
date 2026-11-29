@@ -596,16 +596,6 @@ gdl_pms.dashboard = {
                         <h2 class="pms-section-title">Quick Actions</h2>
                     </div>
                     <div class="pms-quick-actions-grid">
-                        <div class="pms-action-tile tile-green" data-action="new-amendment">
-                            <div class="pms-action-icon-box">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2">
-                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                </svg>
-                            </div>
-                            <span class="pms-action-label">Request Amendment</span>
-                        </div>
-
                         <div class="pms-action-tile tile-purple" data-action="route-approval-history">
                             <div class="pms-action-icon-box">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2">

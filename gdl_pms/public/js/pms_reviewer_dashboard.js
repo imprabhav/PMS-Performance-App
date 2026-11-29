@@ -449,9 +449,9 @@ gdl_pms.reviewer_dashboard = {
                 </div>
             </div>
 
-            <!-- Top 4 Stat Cards Row -->
-            <div class="pms-stats-grid pms-stats-4col">
-                <!-- Card 1: Pending Final Reviews -->
+            <!-- Top 5 Stat Cards Row -->
+            <div class="pms-stats-grid pms-stats-5col">
+                <!-- Card 1: Plan - Pending Approvals -->
                 <div class="pms-stat-card card-purple" data-action="pending-reviews">
                     <div class="pms-stat-card-header">
                         <div class="pms-icon-box box-purple">
@@ -459,7 +459,7 @@ gdl_pms.reviewer_dashboard = {
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                             </svg>
                         </div>
-                        <span class="pms-stat-title">Pending Final Reviews</span>
+                        <span class="pms-stat-title">Plan - Pending Approvals</span>
                     </div>
                     <div class="pms-stat-number-row">
                         <span class="pms-stat-number">${counts.pending_reviews}</span>
@@ -470,6 +470,28 @@ gdl_pms.reviewer_dashboard = {
                         </button>
                     </div>
                     <div class="pms-stat-subtext">Awaiting final sign-off</div>
+                </div>
+
+                <!-- Card 2: Appraisal - Pending Approval -->
+                <div class="pms-stat-card card-orange" data-action="pending-appraisal-reviews">
+                    <div class="pms-stat-card-header">
+                        <div class="pms-icon-box box-orange">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2">
+                                <path d="M9 11l3 3L22 4"></path>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                            </svg>
+                        </div>
+                        <span class="pms-stat-title">Appraisal - Pending Approval</span>
+                    </div>
+                    <div class="pms-stat-number-row">
+                        <span class="pms-stat-number">${counts.pending_appraisal_reviews || 0}</span>
+                        <button class="pms-circle-arrow-btn" aria-label="Review Appraisals">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="pms-stat-subtext">Awaiting reviewer evaluation</div>
                 </div>
 
                 <!-- Card 2: Team Performance Plans -->
@@ -670,7 +692,13 @@ gdl_pms.reviewer_dashboard = {
             var action = $(this).data('action');
 
             if (action === 'pending-reviews') {
-                frappe.set_route('List', 'PMS Appraisal', { plan_status: 'Pending Reviewer Approval' });
+                localStorage.setItem('pms_view_mode', 'plan');
+                frappe.route_options = { view_mode: 'plan', scope: 'pending' };
+                frappe.set_route('List', 'PMS Appraisal');
+            } else if (action === 'pending-appraisal-reviews') {
+                localStorage.setItem('pms_view_mode', 'appraisal');
+                frappe.route_options = { view_mode: 'appraisal', scope: 'pending' };
+                frappe.set_route('List', 'PMS Appraisal');
             } else if (action === 'pending-amendments') {
                 frappe.set_route('List', 'PMS Plan Amendment', { status: 'Pending Reviewer Approval' });
             } else if (action === 'dept-plans') {

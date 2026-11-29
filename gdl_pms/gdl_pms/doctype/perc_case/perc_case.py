@@ -3,13 +3,20 @@
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import flt
+from frappe.utils import flt, today
 
 class PERCCase(Document):
     def validate(self):
+        if self.final_score is not None and self.final_score != "":
+            score = flt(self.final_score)
+            if score < 0 or score > 100:
+                frappe.throw("Final Score must be between 0 and 100.")
+
         if self.status == "Resolved":
             if self.final_score is None or self.final_score == "":
                 frappe.throw("Final Score is mandatory when resolving a PERC Case.")
+            if not self.hearing_date:
+                self.hearing_date = today()
             if not self.minutes_attachment:
                 frappe.throw("Signed PERC Meeting Minutes / Decision Letter (Minutes Attachment) is mandatory when resolving a PERC Case.")
 

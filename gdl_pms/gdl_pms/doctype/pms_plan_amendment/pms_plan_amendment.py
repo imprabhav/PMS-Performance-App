@@ -140,6 +140,21 @@ def submit_amendment(docname):
         "remark": doc.reason
     })
     doc.save(ignore_permissions=True)
+
+    try:
+        from gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal import _get_employee_email
+        from gdl_pms.email_service import notify_amendment_submitted
+        from gdl_pms.notification_service import notify_in_app_amendment_submitted, _get_employee_user_id
+
+        sup_email = _get_employee_email(doc.supervisor_snapshot)
+        if sup_email:
+            notify_amendment_submitted(doc, sup_email, level="Supervisor")
+        sup_user = _get_employee_user_id(doc.supervisor_snapshot)
+        if sup_user:
+            notify_in_app_amendment_submitted(doc, sup_user)
+    except Exception as e:
+        frappe.logger().error(f"Failed sending amendment submission notifications: {str(e)}")
+
     return "Amendment submitted for Supervisor Approval"
 
 
@@ -210,9 +225,21 @@ def approve_amendment(docname, revised_targets=None):
     doc.save(ignore_permissions=True)
 
     try:
-        from gdl_pms.doctype.pms_appraisal.pms_appraisal import _get_employee_email
-        from gdl_pms.email_service import notify_amendment_approved
-        from gdl_pms.notification_service import notify_in_app_amendment_approved, _get_employee_user_id
+        from gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal import _get_employee_email
+        from gdl_pms.email_service import notify_amendment_approved, notify_amendment_submitted
+        from gdl_pms.notification_service import (
+            notify_in_app_amendment_approved,
+            notify_in_app_amendment_forwarded_reviewer,
+            _get_employee_user_id,
+        )
+
+        if doc.status == "Pending Reviewer Approval":
+            rev_email = _get_employee_email(doc.reviewer_snapshot)
+            if rev_email:
+                notify_amendment_submitted(doc, rev_email, level="Reviewer")
+            rev_user = _get_employee_user_id(doc.reviewer_snapshot)
+            if rev_user:
+                notify_in_app_amendment_forwarded_reviewer(doc, rev_user)
 
         stage = "supervisor_forwarded" if doc.status == "Pending Reviewer Approval" else "final"
         emp_email = _get_employee_email(doc.employee)
@@ -299,6 +326,21 @@ def reject_amendment(docname, remark, revised_targets=None):
         "remark": remark
     })
     doc.save(ignore_permissions=True)
+
+    try:
+        from gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal import _get_employee_email
+        from gdl_pms.email_service import notify_amendment_returned
+        from gdl_pms.notification_service import notify_in_app_amendment_returned, _get_employee_user_id
+
+        emp_email = _get_employee_email(doc.employee)
+        if emp_email:
+            notify_amendment_returned(doc, emp_email, remark, returned_by_role=role_label)
+        emp_user = _get_employee_user_id(doc.employee)
+        if emp_user:
+            notify_in_app_amendment_returned(doc, emp_user, remark, returned_by_role=role_label)
+    except Exception as e:
+        frappe.logger().error(f"Failed sending amendment return notifications: {str(e)}")
+
     return f"Amendment {new_status} and routed back to Employee"
 
 

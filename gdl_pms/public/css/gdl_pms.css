@@ -783,6 +783,43 @@ body:has(.gdl-pms-dashboard-wrapper) .container,
     grid-template-columns: repeat(4, 1fr) !important;
 }
 
+.pms-stats-5col {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+}
+
+.pms-stats-5col .pms-stat-card {
+    padding: 16px 14px !important;
+}
+
+.pms-stats-5col .pms-stat-card-header {
+    gap: 8px !important;
+    align-items: center !important;
+}
+
+.pms-stats-5col .pms-icon-box {
+    width: 32px !important;
+    height: 32px !important;
+    flex-shrink: 0 !important;
+}
+
+.pms-stats-5col .pms-stat-title {
+    font-size: 12.5px !important;
+    line-height: 1.25 !important;
+}
+
+@media (max-width: 1199px) {
+    .pms-stats-5col {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .pms-stats-5col {
+        grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+}
+
 .pms-banner-hr {
     background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #a7f3d0 100%) !important;
     border-color: #6ee7b7 !important;
@@ -1896,4 +1933,231 @@ body.gdl-pms-active .page-actions .custom-btn-group:has([data-view]) {
 .pms-hr-emp-id {
     font-size: 11px;
     color: #64748b;
+}
+
+/* Collapsible Comments & Activity Footer Sections (PMS Appraisal) */
+.pms-collapsible-footer-header {
+    cursor: pointer;
+    user-select: none;
+}
+
+.pms-footer-chevron {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    color: #64748b;
+    transition: transform 0.18s ease;
+    vertical-align: middle;
+}
+
+.pms-collapsible-footer-header.is-expanded .pms-footer-chevron {
+    transform: rotate(180deg);
+}
+
+/* Column-aligned Total Footer Row & Bigger Self Remarks Space */
+.pms-table-score-footer {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.pms-grid-total-row {
+    background: #f8fafc;
+    border-top: 2px solid #94a3b8;
+    border-radius: 0 0 8px 8px;
+}
+
+.pms-grid-total-data-row {
+    margin: 0 !important;
+    min-height: 40px;
+    align-items: center;
+}
+
+.pms-grid-total-data-row .pms-total-cell {
+    padding: 6px 4px !important;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pms-grid-total-data-row .pms-total-label-cell {
+    padding-left: 14px !important;
+}
+
+.pms-grid-col-total-label {
+    font-weight: 700;
+    font-size: 11.5px;
+    color: #1e293b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pms-grid-col-total {
+    width: 100%;
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pms-grid-col-total.total-weight {
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+}
+
+.pms-grid-col-total.total-self {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.pms-grid-col-total.total-super {
+    background: #f5f3ff;
+    color: #5b21b6;
+    border: 1px solid #ddd6fe;
+}
+
+.pms-grid-col-total.total-rev {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.pms-total-denom {
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.78;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="self_remark"] .static-area {
+    white-space: normal !important;
+    word-break: break-word !important;
+    line-height: 1.45 !important;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="self_remark"] textarea {
+    min-height: 68px !important;
+}
+
+/* Compact Top Summary Grid on Appraisal / Rating Screen (scoped strictly to the 7 summary fields) */
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+}
+
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 14px;
+    align-items: end;
+}
+
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control {
+    grid-column: 1 / -1;
+}
+
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="calendar_year"],
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="cycle_end_date"],
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="appraisal_status"],
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_targets_score"],
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_competency_score"],
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_score"],
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="rating_band"] {
+    grid-column: span 1 !important;
+    margin-bottom: 4px !important;
+}
+
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="calendar_year"] .control-label,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="cycle_end_date"] .control-label,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="appraisal_status"] .control-label,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_targets_score"] .control-label,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_competency_score"] .control-label,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_score"] .control-label,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="rating_band"] .control-label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+    margin-bottom: 3px !important;
+}
+
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="calendar_year"] .control-value,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="cycle_end_date"] .control-value,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="appraisal_status"] .control-value,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_targets_score"] .control-value,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_competency_score"] .control-value,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="total_score"] .control-value,
+body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form > .frappe-control[data-fieldname="rating_band"] .control-value {
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 7px !important;
+}
+
+@media (max-width: 991px) {
+    body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"]) .form-column > form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Horizontal Slider on Appraisal Targets & Competencies Tables so all Headers are fully readable */
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .form-grid,
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .form-grid {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .form-grid .grid-heading-row,
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .form-grid .grid-body,
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .form-grid .grid-heading-row,
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .form-grid .grid-body {
+    min-width: 1220px !important;
+}
+
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .grid-heading-row .static-area,
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .grid-heading-row .static-area {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="weight"] {
+    min-width: 72px !important;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="self_score"],
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="self_rating"] {
+    min-width: 92px !important;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="supervisor_score"],
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="supervisor_rating"],
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="reviewer_score"],
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="reviewer_rating"] {
+    min-width: 128px !important;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="evidence"] {
+    min-width: 125px !important;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="supervisor_remark"],
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="reviewer_remark"] {
+    min-width: 145px !important;
+}
+
+body.gdl-pms-appraisal-mode .grid-row .col[data-fieldname="self_remark"] {
+    min-width: 210px !important;
 }
