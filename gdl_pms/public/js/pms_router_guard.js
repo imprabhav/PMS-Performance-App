@@ -672,13 +672,23 @@
                 if (frappe.boot && frappe.boot.notification_settings) {
                     frappe.boot.notification_settings.seen = 1;
                 }
+                if (frappe.boot) {
+                    frappe.boot.notification_unread_count = 0;
+                }
                 if (typeof notif_view.toggle_seen === 'function') {
                     notif_view.toggle_seen(true);
                 }
                 if (typeof notif_view.update_count_badge === 'function') {
                     notif_view.update_count_badge(0);
                 }
+                if (notif_view.dropdown_list) {
+                    notif_view.dropdown_list.find('.unread').removeClass('unread');
+                }
             }
+            frappe.call({
+                method: 'frappe.desk.doctype.notification_log.notification_log.mark_all_as_read',
+                freeze: false
+            });
             $('.sidebar-notification .sidebar-notification-count').addClass('hidden');
         });
     }

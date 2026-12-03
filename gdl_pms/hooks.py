@@ -35,7 +35,7 @@ app_include_js = [
 	"/assets/gdl_pms/js/pms_reviewer_dashboard.js?v=2026112902",
 	"/assets/gdl_pms/js/pms_hr_dashboard.js?v=2026112901",
 	"/assets/gdl_pms/js/pms_supervisor_2_dashboard.js?v=2026112804",
-	"/assets/gdl_pms/js/pms_router_guard.js?v=2026112902"
+	"/assets/gdl_pms/js/pms_router_guard.js?v=2026120301"
 ]
 
 # include js, css files in header of web template
@@ -127,6 +127,7 @@ permission_query_conditions = {
 	"PMS Appraisal": "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.get_permission_query_conditions",
 	"PMS Plan Amendment": "gdl_pms.gdl_pms.doctype.pms_plan_amendment.pms_plan_amendment.get_permission_query_conditions",
 	"PMS Calendar": "gdl_pms.gdl_pms.doctype.pms_calendar.pms_calendar.get_permission_query_conditions",
+	"PERC Case": "gdl_pms.gdl_pms.doctype.perc_case.perc_case.get_permission_query_conditions",
 }
 
 has_permission = {
@@ -134,6 +135,7 @@ has_permission = {
 	"PMS Appraisal": "gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal.has_permission",
 	"PMS Plan Amendment": "gdl_pms.gdl_pms.doctype.pms_plan_amendment.pms_plan_amendment.has_permission",
 	"PMS Calendar": "gdl_pms.gdl_pms.doctype.pms_calendar.pms_calendar.has_permission",
+	"PERC Case": "gdl_pms.gdl_pms.doctype.perc_case.perc_case.has_permission",
 }
 
 # Document Events

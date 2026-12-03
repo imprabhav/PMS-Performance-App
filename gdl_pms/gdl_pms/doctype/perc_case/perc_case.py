@@ -24,3 +24,31 @@ class PERCCase(Document):
         if self.status == "Resolved" and self.final_score is not None and self.appraisal:
             from gdl_pms.scoring_engine import apply_perc_override
             apply_perc_override(self.appraisal, flt(self.final_score))
+
+
+def get_permission_query_conditions(user):
+    if not user:
+        user = frappe.session.user
+
+    if user == "Administrator" or "PMS HR Admin" in frappe.get_roles(user):
+        return ""
+
+    employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
+    if not employee:
+        return "1=2"
+
+    return f"`tabPERC Case`.raised_by = {frappe.db.escape(employee)}"
+
+
+def has_permission(doc, ptype="read", user=None):
+    if not user:
+        user = frappe.session.user
+
+    if user == "Administrator" or "PMS HR Admin" in frappe.get_roles(user):
+        return True
+
+    employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
+    if not employee:
+        return False
+
+    return doc.raised_by == employee

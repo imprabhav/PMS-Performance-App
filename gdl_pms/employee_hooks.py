@@ -47,8 +47,15 @@ def assign_role_and_permission(user_id, role, employee_id):
         except Exception as e:
             frappe.logger().error(f"Failed to assign {role} role to user {user_id}: {e}")
 
-    # 2. Assign User Permission (skip for PMS HR Admin so they can manage all employees; scope strictly to PMS Appraisal)
+    # 2. Assign User Permission (skip & clean up for PMS HR Admin so they can manage all employees; scope strictly to PMS Appraisal)
     if "PMS HR Admin" in frappe.get_roles(user_id):
+        existing_emp_perms = frappe.get_all(
+            "User Permission",
+            filters={"user": user_id, "allow": "Employee"},
+            pluck="name",
+        )
+        for perm in existing_emp_perms:
+            frappe.delete_doc("User Permission", perm, ignore_permissions=True)
         return
 
     perm_name = frappe.db.get_value("User Permission", 

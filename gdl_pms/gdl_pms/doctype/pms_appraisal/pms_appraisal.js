@@ -2554,6 +2554,8 @@ frappe.ui.form.on("PMS Appraisal", {
 						}, 60);
 					});
 
+					bind_appraisal_tab_navigation(frm);
+
 					// In appraisal phase, target descriptions and weights are strictly locked
 					frm.set_df_property("targets", "read_only", 0);
 					frm.set_df_property("competencies", "read_only", 0);
@@ -3710,4 +3712,132 @@ frappe.ui.form.on("PMS Competency Score", {
 		update_live_appraisal_scores(frm);
 	}
 });
+
+/**
+ * Enable keyboard Tab / Shift+Tab navigation across Score -> Remarks -> Next Score
+ * inside Targets and Competencies grids during Appraisal Mode.
+ */
+function bind_appraisal_tab_navigation(frm) {
+	if (!frm || !frm.wrapper) return;
+
+	const STAGE_TABLES = {
+		self: [
+			{ gridField: "targets", fields: ["self_score", "self_remark"] },
+			{ gridField: "competencies", fields: ["self_rating", "self_remark"] },
+		],
+		supervisor: [
+			{ gridField: "targets", fields: ["supervisor_score", "supervisor_remark"] },
+			{ gridField: "competencies", fields: ["supervisor_rating", "supervisor_remark"] },
+		],
+		reviewer: [
+			{ gridField: "targets", fields: ["reviewer_score", "reviewer_remark"] },
+			{ gridField: "competencies", fields: ["reviewer_rating", "reviewer_remark"] },
+		],
+	};
+
+	function detectStage(gridField, fieldname) {
+		for (const stage of Object.keys(STAGE_TABLES)) {
+			const entry = STAGE_TABLES[stage].find(t => t.gridField === gridField);
+			if (entry && entry.fields.includes(fieldname)) {
+				return stage;
+			}
+		}
+		return null;
+	}
+
+	function focusGridCell(item, attempts) {
+		try {
+			if (item.gridRow && item.gridRow.toggle_editable_row && !item.gridRow.open_form_in_modal) {
+				if (!item.gridRow.wrapper.hasClass("grid-row-open") && item.gridRow.doc && item.gridRow.grid && !item.gridRow.wrapper.find("input:visible, textarea:visible").length) {
+					item.gridRow.toggle_editable_row();
+				}
+			}
+			const colObj = item.gridRow && item.gridRow.columns && item.gridRow.columns[item.fieldname];
+			const $directInput = colObj && colObj.field && colObj.field.$input;
+			if ($directInput && $directInput.length && $directInput.is(":visible") && !$directInput.prop("disabled") && !$directInput.prop("readonly")) {
+				$directInput.focus();
+				if (typeof $directInput[0].select === "function") {
+					$directInput[0].select();
+				}
+				return;
+			}
+		} catch (err) {}
+
+		const $input = item.$col.find("input:not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly])").filter(":visible").first();
+		if ($input.length) {
+			$input.focus();
+			if (typeof $input[0].select === "function") {
+				$input[0].select();
+			}
+			return;
+		}
+		if (attempts < 3) {
+			item.$col[0].click();
+			setTimeout(() => focusGridCell(item, attempts + 1), 30);
+		}
+	}
+
+	const wrapperEl = $(frm.wrapper)[0];
+	if (!wrapperEl) return;
+	if (wrapperEl._pmsTabHandler) {
+		wrapperEl.removeEventListener("keydown", wrapperEl._pmsTabHandler, true);
+	}
+
+	wrapperEl._pmsTabHandler = function(e) {
+		if (e.key !== "Tab" || e.ctrlKey || e.metaKey || e.altKey) return;
+
+		const target = e.target;
+		if (!target || (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA")) return;
+
+		const $el = $(target);
+		if ($el.prop("disabled") || $el.prop("readonly")) return;
+
+		const $inGridRow = $el.closest(".grid-body .grid-row");
+		if (!$inGridRow.length) return;
+
+		const fieldname = $el.attr("data-fieldname") || $el.closest(".col[data-fieldname]").attr("data-fieldname");
+		if (!fieldname) return;
+
+		const $gridWrapper = $el.closest('[data-fieldname="targets"], [data-fieldname="competencies"]');
+		if (!$gridWrapper.length) return;
+
+		const gridField = $gridWrapper.attr("data-fieldname");
+		const stage = detectStage(gridField, fieldname);
+		if (!stage) return;
+
+		const tables = STAGE_TABLES[stage];
+		const cells = [];
+
+		tables.forEach(t => {
+			const grid = frm.fields_dict[t.gridField] && frm.fields_dict[t.gridField].grid;
+			const gridRows = (grid && grid.grid_rows) || [];
+			gridRows.forEach(gr => {
+				const $row = gr.wrapper;
+				if (!$row || !$row.length) return;
+				t.fields.forEach(fn => {
+					const $col = $row.find(`.col[data-fieldname="${fn}"]`);
+					if ($col.length && $col.is(":visible")) {
+						cells.push({ gridRow: gr, $row, $col, gridField: t.gridField, fieldname: fn });
+					}
+				});
+			});
+		});
+
+		const curName = $inGridRow.attr("data-name");
+		const curIdx = cells.findIndex(c => c.gridField === gridField && c.$row.attr("data-name") === curName && c.fieldname === fieldname);
+		if (curIdx === -1) return;
+
+		const nextIdx = e.shiftKey ? curIdx - 1 : curIdx + 1;
+		if (nextIdx < 0 || nextIdx >= cells.length) return;
+
+		e.preventDefault();
+		e.stopPropagation();
+		if (typeof e.stopImmediatePropagation === "function") {
+			e.stopImmediatePropagation();
+		}
+		focusGridCell(cells[nextIdx], 0);
+	};
+
+	wrapperEl.addEventListener("keydown", wrapperEl._pmsTabHandler, true);
+}
 
