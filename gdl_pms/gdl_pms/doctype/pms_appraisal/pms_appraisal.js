@@ -615,14 +615,21 @@ function render_table_score_footers(frm) {
 	}
 }
 
+function is_perc_finalized(frm) {
+	const d = frm && frm.doc;
+	return Boolean(d && d.perc_case && (d.locked || d.appraisal_status === "Finalized & Locked") && d.total_score != null);
+}
+
 function update_live_appraisal_scores(frm) {
 	if (!frm.doc || !frm._is_appraisal_mode) return;
 	let ts = get_table_scores(frm);
 
 	frm.doc.total_targets_score = ts.active_target_score;
 	frm.doc.total_competency_score = ts.active_comp_score;
-	frm.doc.total_score = ts.total_score;
-	frm.doc.rating_band = ts.band;
+	if (!is_perc_finalized(frm)) {
+		frm.doc.total_score = ts.total_score;
+		frm.doc.rating_band = ts.band;
+	}
 
 	if (frm.fields_dict["total_targets_score"]) frm.refresh_field("total_targets_score");
 	if (frm.fields_dict["total_competency_score"]) frm.refresh_field("total_competency_score");
@@ -636,8 +643,9 @@ function update_live_appraisal_scores(frm) {
 function render_appraisal_headline(frm) {
 	let status = frm.doc.appraisal_status || "Self-Assessment Pending";
 	let ts = get_table_scores(frm);
-	let total_score = ts.total_score;
-	let band = ts.band;
+	let perc_override = is_perc_finalized(frm);
+	let total_score = perc_override ? flt(frm.doc.total_score, 2) : ts.total_score;
+	let band = perc_override ? (frm.doc.rating_band || ts.band) : ts.band;
 	let dispute = frm.doc.dispute_flag ? `<span class="indicator-pill red bold" style="margin-left: 6px;">Disputed</span>` : "";
 	let locked = frm.doc.locked ? `<span class="indicator-pill green bold" style="margin-left: 6px;"><i class="fa fa-lock"></i> Locked</span>` : "";
 

@@ -326,7 +326,12 @@ class PMSAppraisal(Document):
 
             self.total_targets_score = flt(t_score, 2)
             self.total_competency_score = flt(c_score, 2)
-            if self.appraisal_status != "Self-Assessment Pending" or not self.total_score:
+            is_perc_resolved = bool(
+                self.perc_case
+                and (self.locked or self.appraisal_status == "Finalized & Locked")
+                and frappe.db.get_value("PERC Case", self.perc_case, "status") == "Resolved"
+            )
+            if not is_perc_resolved and (self.appraisal_status != "Self-Assessment Pending" or not self.total_score):
                 self.total_score = flt(t_score + c_score, 2)
                 self.rating_band = scoring_engine.get_band(self.total_score)
 
