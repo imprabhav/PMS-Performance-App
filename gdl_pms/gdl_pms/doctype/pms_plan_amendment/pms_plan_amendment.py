@@ -130,13 +130,18 @@ def submit_amendment(docname):
     if doc.employee != user_emp and frappe.session.user != "Administrator" and "PMS HR Admin" not in frappe.get_roles():
         frappe.throw("Only the assigned Employee can submit this amendment request.")
 
-    doc.status = "Pending Supervisor Approval"
+    bypass_supervisor = (not doc.supervisor_snapshot and bool(doc.reviewer_snapshot))
+    target_status = "Pending Reviewer Approval" if bypass_supervisor else "Pending Supervisor Approval"
+    target_approver = doc.reviewer_snapshot if bypass_supervisor else doc.supervisor_snapshot
+    approver_level = "Reviewer" if bypass_supervisor else "Supervisor"
+
+    doc.status = target_status
     doc.append("approval_history", {
         "action": "Submitted for Approval",
         "user": frappe.session.user,
         "role": "Employee",
         "timestamp": now_datetime(),
-        "status": "Pending Supervisor Approval",
+        "status": target_status,
         "remark": doc.reason
     })
     doc.save(ignore_permissions=True)
@@ -144,18 +149,25 @@ def submit_amendment(docname):
     try:
         from gdl_pms.gdl_pms.doctype.pms_appraisal.pms_appraisal import _get_employee_email
         from gdl_pms.email_service import notify_amendment_submitted
-        from gdl_pms.notification_service import notify_in_app_amendment_submitted, _get_employee_user_id
+        from gdl_pms.notification_service import (
+            notify_in_app_amendment_submitted,
+            notify_in_app_amendment_forwarded_reviewer,
+            _get_employee_user_id,
+        )
 
-        sup_email = _get_employee_email(doc.supervisor_snapshot)
-        if sup_email:
-            notify_amendment_submitted(doc, sup_email, level="Supervisor")
-        sup_user = _get_employee_user_id(doc.supervisor_snapshot)
-        if sup_user:
-            notify_in_app_amendment_submitted(doc, sup_user)
+        approver_email = _get_employee_email(target_approver)
+        if approver_email:
+            notify_amendment_submitted(doc, approver_email, level=approver_level)
+        approver_user = _get_employee_user_id(target_approver)
+        if approver_user:
+            if bypass_supervisor:
+                notify_in_app_amendment_forwarded_reviewer(doc, approver_user)
+            else:
+                notify_in_app_amendment_submitted(doc, approver_user)
     except Exception as e:
         frappe.logger().error(f"Failed sending amendment submission notifications: {str(e)}")
 
-    return "Amendment submitted for Supervisor Approval"
+    return f"Amendment submitted for {approver_level} Approval"
 
 
 @frappe.whitelist()

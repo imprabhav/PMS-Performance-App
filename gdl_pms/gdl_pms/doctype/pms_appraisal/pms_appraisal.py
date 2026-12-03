@@ -457,24 +457,32 @@ def submit_self_assessment(docname, employee_remarks=None, target_data=None, com
     doc.total_targets_score = flt(work_score, 2)
     doc.total_competency_score = flt(comp_score, 2)
 
-    doc.appraisal_status = "Pending Supervisor Review"
-    doc.add_comment("Comment", f"Self-Assessment submitted by {doc.employee_name}.")
+    bypass_supervisor = (not doc.supervisor_snapshot and bool(doc.reviewer_snapshot))
+    target_approver = doc.reviewer_snapshot if bypass_supervisor else doc.supervisor_snapshot
+
+    if bypass_supervisor:
+        doc.appraisal_status = "Pending Reviewer Review"
+        doc.add_comment("Comment", f"Self-Assessment submitted by {doc.employee_name}. No Supervisor assigned — routed directly to Reviewer ({doc.reviewer_name or doc.reviewer_snapshot}).")
+    else:
+        doc.appraisal_status = "Pending Supervisor Review"
+        doc.add_comment("Comment", f"Self-Assessment submitted by {doc.employee_name}.")
+
     doc.save(ignore_permissions=True)
     frappe.db.commit()
 
     try:
         from gdl_pms.email_service import notify_self_assessment_submitted
-        sup_email = _get_employee_email(doc.supervisor_snapshot)
-        if sup_email:
-            notify_self_assessment_submitted(doc, sup_email)
+        approver_email = _get_employee_email(target_approver)
+        if approver_email:
+            notify_self_assessment_submitted(doc, approver_email)
     except Exception as e:
         frappe.logger().error(f"Failed sending self-assessment email: {str(e)}")
 
     try:
         from gdl_pms.notification_service import notify_in_app_self_assessment_submitted, _get_employee_user_id
-        sup_user = _get_employee_user_id(doc.supervisor_snapshot)
-        if sup_user:
-            notify_in_app_self_assessment_submitted(doc, sup_user)
+        approver_user = _get_employee_user_id(target_approver)
+        if approver_user:
+            notify_in_app_self_assessment_submitted(doc, approver_user)
     except Exception as e:
         frappe.logger().error(f"Failed sending self-assessment in-app notification: {str(e)}")
 
@@ -1223,11 +1231,15 @@ def send_for_approval(docname):
     else:
         doc.add_comment("Comment", f"Performance Plan submitted for approval by Employee ({doc.employee_name or doc.employee}).")
 
+    bypass_supervisor = (not doc.supervisor_snapshot and bool(doc.reviewer_snapshot))
+    target_approver = doc.reviewer_snapshot if bypass_supervisor else doc.supervisor_snapshot
+    doc.plan_status = "Pending Reviewer Approval" if bypass_supervisor else "Pending Supervisor Approval"
+
     if doc.plan_agreement == "Disagreed":
-        doc.plan_status = "Pending Supervisor Approval"
-        doc.add_comment("Comment", f"Performance Plan submitted to Supervisor {doc.supervisor_name or doc.supervisor_snapshot} for discussion and approval. Note: Submitter indicated disagreement with the goals on which performance would be evaluated.")
-    else:
-        doc.plan_status = "Pending Supervisor Approval"
+        approver_label = f"Reviewer {doc.reviewer_name or doc.reviewer_snapshot}" if bypass_supervisor else f"Supervisor {doc.supervisor_name or doc.supervisor_snapshot}"
+        doc.add_comment("Comment", f"Performance Plan submitted to {approver_label} for discussion and approval. Note: Submitter indicated disagreement with the goals on which performance would be evaluated.")
+    elif bypass_supervisor:
+        doc.add_comment("Comment", f"No Supervisor assigned — Performance Plan routed directly to Reviewer ({doc.reviewer_name or doc.reviewer_snapshot}).")
 
     doc.first_submission_done = 1
     doc.workflow_state = "Planning Open"
@@ -1236,7 +1248,6 @@ def send_for_approval(docname):
 
     try:
         from gdl_pms.email_service import notify_plan_submitted
-        target_approver = doc.supervisor_snapshot
         approver_email = _get_employee_email(target_approver)
         if approver_email:
             notify_plan_submitted(doc, approver_email)
@@ -1245,7 +1256,6 @@ def send_for_approval(docname):
 
     try:
         from gdl_pms.notification_service import notify_in_app_plan_submitted, _get_employee_user_id
-        target_approver = doc.supervisor_snapshot
         approver_user = _get_employee_user_id(target_approver)
         if approver_user:
             notify_in_app_plan_submitted(doc, approver_user)
