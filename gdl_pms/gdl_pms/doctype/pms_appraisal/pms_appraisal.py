@@ -1223,6 +1223,8 @@ def send_for_approval(docname):
             frappe.throw("Please tick one of the Performance Plan discussion & agreement declaration options before submitting for approval.")
         else:
             frappe.throw("Please tick the declaration ('I have discussed and understood the Performance Plan above and agree to the goals on which my performance would be evaluated.') before resubmitting.")
+    if not is_resubmit and doc.plan_agreement == "Agreed":
+        frappe.throw("The 'Agreed' declaration is disabled on initial submission. Please select 'Initial Proposed' or 'Disagreed'.")
 
     if doc.plan_revision_remark or doc.plan_revision_changes:
         doc.add_comment("Comment", f"Performance Plan resubmitted after revisions. Agreement declaration: \"{doc.plan_agreement}\".")

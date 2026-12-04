@@ -16,6 +16,7 @@ frappe.ui.form.on("PERC Case", {
 				__("This PERC Case is resolved. The linked PMS Appraisal has been updated with the final score and locked."),
 				"green"
 			);
+			frm.disable_form();
 			frm.disable_save();
 			return;
 		}

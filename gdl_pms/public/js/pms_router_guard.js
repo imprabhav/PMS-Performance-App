@@ -30,9 +30,9 @@
             return 'pms-supervisor';
         }
 
-        // 5. PMS PERC -> PERC Dashboard
+        // 5. PMS PERC -> PERC Case List (blank PMS PERC workspace is hidden)
         if (roles.indexOf('PMS PERC') !== -1) {
-            return 'pms-perc';
+            return 'List/PERC Case';
         }
 
         // 6. PMS Employee -> Employee Dashboard
@@ -98,6 +98,9 @@
     }
 
     function hide_pms_employee_for_hr() {
+        // Always remove blank PMS PERC workspace from sidebar (users use PERC Case directly)
+        remove_sidebar_item('PMS PERC', 'PMS PERC');
+
         var roles = frappe.user_roles || (frappe.boot && frappe.boot.user && frappe.boot.user.roles) || [];
         var is_administrator = (frappe.session && frappe.session.user === 'Administrator') || roles.indexOf('Administrator') !== -1;
         if (is_administrator) return;
@@ -119,9 +122,6 @@
         }
         if (roles.indexOf('PMS Supervisor 2') === -1) {
             remove_sidebar_item('PMS Supervisor 2', 'PMS Supervisor 2');
-        }
-        if (roles.indexOf('PMS PERC') === -1) {
-            remove_sidebar_item('PMS PERC', 'PMS PERC');
         }
     }
 

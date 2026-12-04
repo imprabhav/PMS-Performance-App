@@ -577,65 +577,44 @@ function render_amendment_hero_card(frm) {
     let grade_class = is_ps ? "grade-ps" : "grade-os";
 
     // Designation
-    let designation = frm._emp_designation || "";
-    if (emp_id && !designation && !frm._fetching_emp_desig) {
-        frm._fetching_emp_desig = true;
+    let sup_id = frm.doc.supervisor_snapshot || "";
+    let rev_id = frm.doc.reviewer_snapshot || "";
+    let sup2_id = frm.doc.supervisor_2_snapshot || "";
+
+    const rep_names = (frm.__onload && frm.__onload.reporting_names) || null;
+    if (rep_names) {
+        if (frm._emp_designation === undefined) frm._emp_designation = rep_names.designation || "";
+        if (frm._sup_name === undefined) frm._sup_name = rep_names.supervisor_name || "";
+        if (frm._rev_name === undefined) frm._rev_name = rep_names.reviewer_name || "";
+        if (frm._sup2_name === undefined) frm._sup2_name = rep_names.supervisor_2_name || "";
+    }
+
+    const rep_key = [emp_id, sup_id, rev_id, sup2_id].join("|");
+    if (!rep_names && (emp_id || sup_id || rev_id || sup2_id) && frm._reporting_names_key !== rep_key) {
+        frm._reporting_names_key = rep_key;
         frappe.call({
-            method: "frappe.client.get_value",
+            method: "gdl_pms.gdl_pms.doctype.pms_plan_amendment.pms_plan_amendment.get_reporting_names",
             args: {
-                doctype: "Employee",
-                fieldname: ["designation", "department"],
-                filters: { name: emp_id }
+                employee: emp_id,
+                supervisor: sup_id,
+                reviewer: rev_id,
+                supervisor_2: sup2_id
             },
             callback: function(r) {
-                frm._fetching_emp_desig = false;
-                if (r && r.message) {
-                    frm._emp_designation = r.message.designation || "";
-                    render_amendment_hero_card(frm);
-                }
+                const msg = (r && r.message) || {};
+                frm._emp_designation = msg.designation || "";
+                frm._sup_name = msg.supervisor_name || "";
+                frm._rev_name = msg.reviewer_name || "";
+                frm._sup2_name = msg.supervisor_2_name || "";
+                render_amendment_hero_card(frm);
             }
         });
     }
 
-    // Reporting Line
-    let sup_id = frm.doc.supervisor_snapshot || "";
+    let designation = frm._emp_designation || "";
     let sup_name = frm._sup_name || "";
-    if (sup_id && !sup_name && !frm._fetching_sup) {
-        frm._fetching_sup = true;
-        frappe.db.get_value("Employee", sup_id, "employee_name", (r) => {
-            frm._fetching_sup = false;
-            if (r && r.employee_name) {
-                frm._sup_name = r.employee_name;
-                render_amendment_hero_card(frm);
-            }
-        });
-    }
-
-    let rev_id = frm.doc.reviewer_snapshot || "";
     let rev_name = frm._rev_name || "";
-    if (rev_id && !rev_name && !frm._fetching_rev) {
-        frm._fetching_rev = true;
-        frappe.db.get_value("Employee", rev_id, "employee_name", (r) => {
-            frm._fetching_rev = false;
-            if (r && r.employee_name) {
-                frm._rev_name = r.employee_name;
-                render_amendment_hero_card(frm);
-            }
-        });
-    }
-
-    let sup2_id = frm.doc.supervisor_2_snapshot || "";
     let sup2_name = frm._sup2_name || "";
-    if (sup2_id && !sup2_name && !frm._fetching_sup2) {
-        frm._fetching_sup2 = true;
-        frappe.db.get_value("Employee", sup2_id, "employee_name", (r) => {
-            frm._fetching_sup2 = false;
-            if (r && r.employee_name) {
-                frm._sup2_name = r.employee_name;
-                render_amendment_hero_card(frm);
-            }
-        });
-    }
 
     let sup_display = sup_name || (sup_id ? sup_id : __("Not Assigned"));
     let rev_display = rev_name || (rev_id ? rev_id : __("Not Assigned"));

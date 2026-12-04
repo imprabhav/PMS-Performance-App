@@ -1881,30 +1881,28 @@ function render_plan_agreement(frm) {
 				</div>
 			</div>
 
-			<!-- Option 2: Agreed -->
-			<div class="pms-agreement-box ${is_agreed ? 'pms-agreement-active' : ''}" data-val="Agreed"
-				 style="border: 2px solid ${is_agreed ? '#16a34a' : '#000000'};
-				        background-color: ${is_agreed ? '#f0fdf4' : '#ffffff'};
-				        padding: 14px 18px; margin-bottom: 12px; cursor: ${is_editable ? 'pointer' : 'default'};
-				        border-radius: 4px; box-shadow: ${is_agreed ? '0 1px 4px rgba(22,163,74,0.15)' : 'none'};
+			<!-- Option 2: Agreed (Disabled on initial submission) -->
+			<div class="pms-agreement-box pms-agreement-disabled" data-val="Agreed" aria-disabled="true"
+				 style="border: 2px solid #cbd5e1;
+				        background-color: #f8fafc;
+				        padding: 14px 18px; margin-bottom: 12px; cursor: not-allowed;
+				        border-radius: 4px; opacity: 0.48;
 				        transition: all 0.15s ease;">
 				<div style="display: flex; align-items: flex-start; gap: 14px; pointer-events: none;">
 					<div class="pms-tickbox" style="
 						margin-top: 1px;
 						width: 22px;
 						height: 22px;
-						border: 2px solid ${is_agreed ? '#16a34a' : '#475569'};
+						border: 2px solid #94a3b8;
 						border-radius: 4px;
-						background-color: ${is_agreed ? '#16a34a' : '#ffffff'};
+						background-color: #e2e8f0;
 						display: flex;
 						align-items: center;
 						justify-content: center;
 						flex-shrink: 0;
-						transition: all 0.15s ease;
 					">
-						${is_agreed ? '<svg style="width: 14px; height: 14px; fill: white;" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg>' : ''}
 					</div>
-					<div style="flex: 1; font-size: 13.5px; color: #0f172a; line-height: 1.5; font-weight: ${is_agreed ? '600' : '400'}; user-select: none;">
+					<div style="flex: 1; font-size: 13.5px; color: #64748b; line-height: 1.5; font-weight: 400; user-select: none;">
 						I have discussed and understood the Performance Plans above and agree to the goals on which my performance would be evaluated during the Appraisal Period.
 					</div>
 				</div>
@@ -2014,11 +2012,11 @@ function render_plan_agreement(frm) {
 				cursor: pointer !important;
 				user-select: none;
 			}
-			.pms-agreement-box:hover {
+			.pms-agreement-box:not(.pms-agreement-disabled):hover {
 				border-color: #2563eb !important;
 				background-color: #f8fafc !important;
 			}
-			.pms-agreement-box.pms-agreement-active:hover {
+			.pms-agreement-box.pms-agreement-active:not(.pms-agreement-disabled):hover {
 				filter: brightness(0.97);
 			}
 		</style>
@@ -2040,6 +2038,9 @@ function render_plan_agreement(frm) {
 		$wrapper.off("click", ".pms-agreement-box").on("click", ".pms-agreement-box", function(e) {
 			e.preventDefault();
 			e.stopPropagation();
+			if ($(this).hasClass("pms-agreement-disabled")) {
+				return;
+			}
 
 			let cur_emp = frm._current_emp || window._pms_current_emp || get_cached_current_emp();
 			let is_my = (frm._is_my_doc !== undefined)

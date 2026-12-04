@@ -12,6 +12,45 @@ function is_managerial_user() {
 	].includes(r));
 }
 
+function format_amendment_emp_cell(emp_id) {
+	if (!emp_id) return `<span class="text-muted small">--</span>`;
+	const map = window._pms_amend_emp_names || {};
+	const emp_name = map[emp_id];
+	if (emp_name && emp_name !== emp_id) {
+		return `<span style="font-weight: 500; color: var(--text-color);">${frappe.utils.escape_html(emp_name)}</span>`;
+	}
+	return `<span class="text-muted small">${frappe.utils.escape_html(emp_id)}</span>`;
+}
+
+function sync_amendment_emp_names(listview) {
+	const data = (listview && listview.data) || [];
+	window._pms_amend_emp_names = window._pms_amend_emp_names || {};
+	const missing = [];
+	data.forEach(d => {
+		[d.supervisor_snapshot, d.reviewer_snapshot].forEach(id => {
+			if (id && !(id in window._pms_amend_emp_names) && !missing.includes(id)) {
+				missing.push(id);
+			}
+		});
+	});
+	if (!missing.length || listview._fetching_amend_emp_names) return;
+	listview._fetching_amend_emp_names = true;
+	frappe.call({
+		method: "gdl_pms.gdl_pms.doctype.pms_plan_amendment.pms_plan_amendment.get_employee_names_map",
+		args: { emp_ids: missing },
+		callback: function(r) {
+			listview._fetching_amend_emp_names = false;
+			const res = (r && r.message) || {};
+			missing.forEach(id => {
+				window._pms_amend_emp_names[id] = res[id] || id;
+			});
+			if (listview.render_list) {
+				listview.render_list();
+			}
+		}
+	});
+}
+
 frappe.listview_settings['PMS Plan Amendment'] = {
 	add_fields: [
 		"employee",
@@ -41,7 +80,7 @@ frappe.listview_settings['PMS Plan Amendment'] = {
 	formatters: {
 		employee(val, df, doc) {
 			if (doc && doc.employee_name) {
-				return `<span style="font-weight: 600; color: var(--text-color);">${frappe.utils.escape_html(doc.employee_name)}</span> <span class="text-muted small">(${frappe.utils.escape_html(val)})</span>`;
+				return `<span style="font-weight: 600; color: var(--text-color);">${frappe.utils.escape_html(doc.employee_name)}</span>`;
 			}
 			return val || "--";
 		},
@@ -50,6 +89,12 @@ frappe.listview_settings['PMS Plan Amendment'] = {
 				return `<span style="font-weight: 600; color: var(--text-color);">${frappe.utils.escape_html(val)}</span>`;
 			}
 			return val || "--";
+		},
+		supervisor_snapshot(val) {
+			return format_amendment_emp_cell(val);
+		},
+		reviewer_snapshot(val) {
+			return format_amendment_emp_cell(val);
 		},
 		grade_group(val, df, doc) {
 			if (!val) return `<span class="text-muted small">--</span>`;
@@ -91,7 +136,7 @@ frappe.listview_settings['PMS Plan Amendment'] = {
 				},
 			});
 
-			let fieldnames = ["employee", "employee_name", "grade_group", "performance_plan", "cycle", "amendment_number", "revision_date", "status"];
+			let fieldnames = ["employee", "supervisor_snapshot", "reviewer_snapshot", "grade_group", "performance_plan", "cycle", "revision_date", "status"];
 			fieldnames.forEach((fn) => {
 				let df = get_df(fn);
 				if (df) {
@@ -130,6 +175,7 @@ frappe.listview_settings['PMS Plan Amendment'] = {
 		if (listview.render_pms_scope_bar) {
 			listview.render_pms_scope_bar();
 		}
+		sync_amendment_emp_names(listview);
 	}
 };
 

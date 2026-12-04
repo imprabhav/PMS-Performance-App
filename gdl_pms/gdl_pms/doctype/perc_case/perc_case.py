@@ -7,6 +7,9 @@ from frappe.utils import flt, today
 
 class PERCCase(Document):
     def validate(self):
+        if not self.is_new() and frappe.db.get_value("PERC Case", self.name, "status") == "Resolved":
+            frappe.throw("This PERC Case is already Resolved and cannot be modified.")
+
         if self.final_score is not None and self.final_score != "":
             score = flt(self.final_score)
             if score < 0 or score > 100:

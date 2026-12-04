@@ -4,6 +4,14 @@ from frappe.model.document import Document
 from frappe.utils import flt, today, now_datetime
 
 class PMSPlanAmendment(Document):
+    def onload(self):
+        self.set_onload("reporting_names", get_reporting_names(
+            employee=self.employee,
+            supervisor=self.supervisor_snapshot,
+            reviewer=self.reviewer_snapshot,
+            supervisor_2=self.supervisor_2_snapshot,
+        ))
+
     def before_insert(self):
         # 1. Auto-increment amendment_number per performance_plan
         if self.performance_plan:
@@ -100,6 +108,26 @@ class PMSPlanAmendment(Document):
                         t.target_reviews = old_sup_rev
                     if not is_reviewer_user:
                         t.reviewer_comments = old_rev_com
+
+
+@frappe.whitelist()
+def get_reporting_names(employee=None, supervisor=None, reviewer=None, supervisor_2=None):
+    return {
+        "supervisor_name": frappe.db.get_value("Employee", supervisor, "employee_name") if supervisor else "",
+        "reviewer_name": frappe.db.get_value("Employee", reviewer, "employee_name") if reviewer else "",
+        "supervisor_2_name": frappe.db.get_value("Employee", supervisor_2, "employee_name") if supervisor_2 else "",
+        "designation": frappe.db.get_value("Employee", employee, "designation") if employee else "",
+    }
+
+
+@frappe.whitelist()
+def get_employee_names_map(emp_ids=None):
+    ids = frappe.parse_json(emp_ids) if isinstance(emp_ids, str) else (emp_ids or [])
+    ids = [i for i in set(ids) if i]
+    if not ids:
+        return {}
+    rows = frappe.get_all("Employee", filters={"name": ["in", ids]}, fields=["name", "employee_name"])
+    return {r.name: (r.employee_name or r.name) for r in rows}
 
 
 @frappe.whitelist()
