@@ -462,32 +462,24 @@ def submit_self_assessment(docname, employee_remarks=None, target_data=None, com
     doc.total_targets_score = flt(work_score, 2)
     doc.total_competency_score = flt(comp_score, 2)
 
-    bypass_supervisor = (not doc.supervisor_snapshot and bool(doc.reviewer_snapshot))
-    target_approver = doc.reviewer_snapshot if bypass_supervisor else doc.supervisor_snapshot
-
-    if bypass_supervisor:
-        doc.appraisal_status = "Pending Reviewer Review"
-        doc.add_comment("Comment", f"Self-Assessment submitted by {doc.employee_name}. No Supervisor assigned — routed directly to Reviewer ({doc.reviewer_name or doc.reviewer_snapshot}).")
-    else:
-        doc.appraisal_status = "Pending Supervisor Review"
-        doc.add_comment("Comment", f"Self-Assessment submitted by {doc.employee_name}.")
-
+    doc.appraisal_status = "Pending Supervisor Review"
+    doc.add_comment("Comment", f"Self-Assessment submitted by {doc.employee_name}.")
     doc.save(ignore_permissions=True)
     frappe.db.commit()
 
     try:
         from gdl_pms.email_service import notify_self_assessment_submitted
-        approver_email = _get_employee_email(target_approver)
-        if approver_email:
-            notify_self_assessment_submitted(doc, approver_email)
+        sup_email = _get_employee_email(doc.supervisor_snapshot)
+        if sup_email:
+            notify_self_assessment_submitted(doc, sup_email)
     except Exception as e:
         frappe.logger().error(f"Failed sending self-assessment email: {str(e)}")
 
     try:
         from gdl_pms.notification_service import notify_in_app_self_assessment_submitted, _get_employee_user_id
-        approver_user = _get_employee_user_id(target_approver)
-        if approver_user:
-            notify_in_app_self_assessment_submitted(doc, approver_user)
+        sup_user = _get_employee_user_id(doc.supervisor_snapshot)
+        if sup_user:
+            notify_in_app_self_assessment_submitted(doc, sup_user)
     except Exception as e:
         frappe.logger().error(f"Failed sending self-assessment in-app notification: {str(e)}")
 
@@ -596,6 +588,13 @@ def accept_supervisor_scores(docname):
         frappe.throw(f"Action not valid in status '{doc.appraisal_status}'.")
 
     doc.dispute_flag = 0
+    if not doc.reviewer_snapshot:
+        doc.appraisal_status = "Appraisal Accepted"
+        doc.add_comment("Comment", f"Supervisor evaluation accepted by employee {doc.employee_name}. No Reviewer assigned — appraisal directly accepted and ready for HR Admin final lock.")
+        doc.save(ignore_permissions=True)
+        frappe.db.commit()
+        return "Appraisal Accepted"
+
     doc.appraisal_status = "Pending Reviewer Review"
     doc.add_comment("Comment", f"Supervisor evaluation accepted by employee {doc.employee_name}. Forwarded to Reviewer ({doc.reviewer_name or doc.reviewer_snapshot}) for review and scoring.")
     doc.save(ignore_permissions=True)
@@ -643,6 +642,30 @@ def raise_dispute(docname, dispute_reason):
 
     doc.dispute_flag = 1
     doc.dispute_reason = dispute_reason
+    if not doc.reviewer_snapshot:
+        existing_perc = frappe.db.get_value("PERC Case", {"appraisal": docname}, "name")
+        if not existing_perc:
+            perc = frappe.get_doc({
+                "doctype": "PERC Case",
+                "appraisal": doc.name,
+                "raised_by": doc.employee,
+                "justification": dispute_reason,
+                "status": "Open"
+            }).insert(ignore_permissions=True)
+            doc.perc_case = perc.name
+        else:
+            doc.perc_case = existing_perc
+        doc.appraisal_status = "Under PERC Review"
+        doc.add_comment("Comment", f"Dispute raised by employee {doc.employee_name}: \"{dispute_reason}\". No Reviewer assigned — escalated directly to PERC ({doc.perc_case}).")
+        doc.save(ignore_permissions=True)
+        frappe.db.commit()
+        try:
+            from gdl_pms.notification_service import notify_in_app_perc_requested
+            notify_in_app_perc_requested(doc, doc.perc_case, dispute_reason)
+        except Exception as e:
+            frappe.logger().error(f"Failed sending PERC notification on dispute: {str(e)}")
+        return "Escalated to PERC"
+
     doc.appraisal_status = "Disputed - Pending Reviewer"
     doc.add_comment("Comment", f"Dispute raised by employee {doc.employee_name}: \"{dispute_reason}\". Escalated to Reviewer ({doc.reviewer_name or doc.reviewer_snapshot}).")
     doc.save(ignore_permissions=True)
@@ -1238,15 +1261,11 @@ def send_for_approval(docname):
     else:
         doc.add_comment("Comment", f"Performance Plan submitted for approval by Employee ({doc.employee_name or doc.employee}).")
 
-    bypass_supervisor = (not doc.supervisor_snapshot and bool(doc.reviewer_snapshot))
-    target_approver = doc.reviewer_snapshot if bypass_supervisor else doc.supervisor_snapshot
-    doc.plan_status = "Pending Reviewer Approval" if bypass_supervisor else "Pending Supervisor Approval"
-
     if doc.plan_agreement == "Disagreed":
-        approver_label = f"Reviewer {doc.reviewer_name or doc.reviewer_snapshot}" if bypass_supervisor else f"Supervisor {doc.supervisor_name or doc.supervisor_snapshot}"
-        doc.add_comment("Comment", f"Performance Plan submitted to {approver_label} for discussion and approval. Note: Submitter indicated disagreement with the goals on which performance would be evaluated.")
-    elif bypass_supervisor:
-        doc.add_comment("Comment", f"No Supervisor assigned — Performance Plan routed directly to Reviewer ({doc.reviewer_name or doc.reviewer_snapshot}).")
+        doc.plan_status = "Pending Supervisor Approval"
+        doc.add_comment("Comment", f"Performance Plan submitted to Supervisor {doc.supervisor_name or doc.supervisor_snapshot} for discussion and approval. Note: Submitter indicated disagreement with the goals on which performance would be evaluated.")
+    else:
+        doc.plan_status = "Pending Supervisor Approval"
 
     doc.first_submission_done = 1
     doc.workflow_state = "Planning Open"
@@ -1255,6 +1274,7 @@ def send_for_approval(docname):
 
     try:
         from gdl_pms.email_service import notify_plan_submitted
+        target_approver = doc.supervisor_snapshot
         approver_email = _get_employee_email(target_approver)
         if approver_email:
             notify_plan_submitted(doc, approver_email)
@@ -1263,6 +1283,7 @@ def send_for_approval(docname):
 
     try:
         from gdl_pms.notification_service import notify_in_app_plan_submitted, _get_employee_user_id
+        target_approver = doc.supervisor_snapshot
         approver_user = _get_employee_user_id(target_approver)
         if approver_user:
             notify_in_app_plan_submitted(doc, approver_user)

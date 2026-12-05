@@ -1160,15 +1160,15 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 
 		let mode_key = "appraisal_" + (is_self ? "self" : (show_rev ? "rev" : "super"));
 
-		// Rebuild targets columns for appraisal mode
+		// Rebuild targets columns for appraisal mode (fit all columns through Reviewer Remarks in one glance)
 		let target_appraisal_cols = [
-			{ fieldname: "target_description", in_list_view: 1, columns: show_rev ? 2 : 2, hidden: 0, read_only: 1 },
+			{ fieldname: "target_description", in_list_view: 1, columns: 2, hidden: 0, read_only: 1 },
 			{ fieldname: "weight", in_list_view: 1, columns: 1, hidden: 0, read_only: 1 },
 			{ fieldname: "target_reviews", in_list_view: 0, hidden: 1 },
 			{ fieldname: "reviewer_comments", in_list_view: 0, hidden: 1 },
 			{ fieldname: "remark", in_list_view: 0, hidden: 1 },
 			{ fieldname: "self_score", in_list_view: 1, columns: 1, hidden: 0 },
-			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 3 : (show_super ? 3 : 4), hidden: 0, label: __("Self Remarks") },
+			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 1 : (show_super ? 2 : 4), hidden: 0, label: __("Self Remarks") },
 			{ fieldname: "evidence", in_list_view: 1, columns: 1, hidden: 0 },
 			{ fieldname: "supervisor_score", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
 			{ fieldname: "supervisor_remark", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
@@ -1180,13 +1180,13 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 			frm.fields_dict["targets"].grid.cannot_add_rows = true;
 		}
 
-		// Rebuild competencies columns for appraisal mode
+		// Rebuild competencies columns for appraisal mode (fit all columns through Reviewer Remarks in one glance)
 		let comp_appraisal_cols = [
-			{ fieldname: "competency", in_list_view: 1, columns: 2, hidden: 0, read_only: 1 },
-			{ fieldname: "definition", in_list_view: 1, columns: show_rev ? 2 : (show_super ? 2 : 3), hidden: 0, read_only: 1 },
+			{ fieldname: "competency", in_list_view: 1, columns: show_rev ? 1 : 2, hidden: 0, read_only: 1 },
+			{ fieldname: "definition", in_list_view: 1, columns: show_rev ? 1 : (show_super ? 2 : 3), hidden: 0, read_only: 1 },
 			{ fieldname: "weight", in_list_view: 1, columns: 1, hidden: 0, read_only: 1 },
 			{ fieldname: "self_rating", in_list_view: 1, columns: 1, hidden: 0 },
-			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 3 : (show_super ? 3 : 4), hidden: 0, label: __("Self Remarks") },
+			{ fieldname: "self_remark", in_list_view: 1, columns: show_rev ? 1 : (show_super ? 2 : 4), hidden: 0, label: __("Self Remarks") },
 			{ fieldname: "supervisor_rating", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
 			{ fieldname: "supervisor_remark", in_list_view: show_super ? 1 : 0, columns: 1, hidden: show_super ? 0 : 1 },
 			{ fieldname: "reviewer_rating", in_list_view: show_rev ? 1 : 0, columns: 1, hidden: show_rev ? 0 : 1 },
@@ -1197,6 +1197,7 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 			frm.fields_dict["competencies"].grid.cannot_add_rows = true;
 		}
 		update_live_appraisal_scores(frm);
+		setTimeout(() => bind_pms_column_resizer(frm), 80);
 	}
 }
 
@@ -3848,5 +3849,67 @@ function bind_appraisal_tab_navigation(frm) {
 	};
 
 	wrapperEl.addEventListener("keydown", wrapperEl._pmsTabHandler, true);
+}
+
+/**
+ * Add drag-to-resize handles on Targets and Competencies header columns so users can expand/adjust widths.
+ */
+function bind_pms_column_resizer(frm) {
+	if (!frm || !frm.fields_dict) return;
+
+	frm._pmsColWidths = frm._pmsColWidths || {};
+
+	["targets", "competencies"].forEach(gridField => {
+		const field = frm.fields_dict[gridField];
+		if (!field || !field.$wrapper) return;
+		const $wrapper = field.$wrapper;
+		const savedMap = frm._pmsColWidths[gridField] || {};
+
+		function applyColWidth(fn, widthPx) {
+			const styleVal = `0 0 ${widthPx}px`;
+			$wrapper.find(`.grid-heading-row .col[data-fieldname="${fn}"], .grid-body .grid-row .col[data-fieldname="${fn}"]`).each(function() {
+				this.style.setProperty("flex", styleVal, "important");
+				this.style.setProperty("width", `${widthPx}px`, "important");
+				this.style.setProperty("max-width", `${widthPx}px`, "important");
+				this.style.setProperty("min-width", `${widthPx}px`, "important");
+			});
+		}
+
+		// Re-apply saved widths after re-renders
+		Object.keys(savedMap).forEach(fn => applyColWidth(fn, savedMap[fn]));
+
+		$wrapper.find(".grid-heading-row .col[data-fieldname]").each(function() {
+			const $col = $(this);
+			const fn = $col.attr("data-fieldname");
+			if (!fn) return;
+			if ($col.find(".pms-col-resizer").length) return;
+
+			const $handle = $('<span class="pms-col-resizer" title="Drag to resize column"></span>');
+			$col.append($handle);
+
+			$handle.on("mousedown.pms_resize", function(e) {
+				e.preventDefault();
+				e.stopPropagation();
+				const startX = e.pageX;
+				const startW = $col[0].getBoundingClientRect().width;
+				$handle.addClass("is-resizing");
+
+				$(document).on("mousemove.pms_resize", function(ev) {
+					const newW = Math.max(48, Math.round(startW + (ev.pageX - startX)));
+					frm._pmsColWidths[gridField] = frm._pmsColWidths[gridField] || {};
+					frm._pmsColWidths[gridField][fn] = newW;
+					applyColWidth(fn, newW);
+				});
+
+				$(document).on("mouseup.pms_resize", function() {
+					$handle.removeClass("is-resizing");
+					$(document).off("mousemove.pms_resize mouseup.pms_resize");
+					if (typeof render_table_score_footers === "function") {
+						render_table_score_footers(frm);
+					}
+				});
+			});
+		});
+	});
 }
 

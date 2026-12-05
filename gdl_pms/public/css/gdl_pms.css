@@ -2135,72 +2135,88 @@ body.gdl-pms-appraisal-mode .form-section:has([data-fieldname="appraisal_status"
     }
 }
 
-/* Horizontal Slider on Appraisal Targets & Competencies Tables (only when Supervisor/Reviewer columns are shown) */
+/* Fit all Appraisal Targets & Competencies columns (through Reviewer Remarks) in one glance + allow drag-resizing */
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="targets"] .form-grid,
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="competencies"] .form-grid {
-    overflow-x: scroll !important;
+    overflow-x: auto !important;
     overflow-y: visible !important;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
-}
-
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="targets"] .form-grid::-webkit-scrollbar,
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="competencies"] .form-grid::-webkit-scrollbar {
-    -webkit-appearance: none;
-    height: 8px;
-}
-
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="targets"] .form-grid::-webkit-scrollbar-track,
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="competencies"] .form-grid::-webkit-scrollbar-track {
-    background: #f1f5f9;
-    border-radius: 4px;
-}
-
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="targets"] .form-grid::-webkit-scrollbar-thumb,
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="competencies"] .form-grid::-webkit-scrollbar-thumb {
-    background: #94a3b8;
-    border-radius: 4px;
 }
 
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="targets"] .form-grid .grid-heading-row,
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="targets"] .form-grid .grid-body,
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="competencies"] .form-grid .grid-heading-row,
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="competencies"] .form-grid .grid-body {
-    min-width: 1220px !important;
+    width: 100% !important;
+    min-width: 0 !important;
 }
 
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="targets"] .grid-heading-row .static-area,
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) [data-fieldname="competencies"] .grid-heading-row .static-area {
-    white-space: nowrap !important;
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .grid-heading-row .col[data-fieldname],
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .grid-heading-row .col[data-fieldname] {
+    position: relative;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+}
+
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .grid-row .col[data-fieldname],
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .grid-row .col[data-fieldname] {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    min-width: 0 !important;
+}
+
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .grid-row .row-check,
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .grid-row .row-index,
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .grid-row .row-check,
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .grid-row .row-index {
+    flex-shrink: 0 !important;
+}
+
+body.gdl-pms-appraisal-mode [data-fieldname="targets"] .grid-heading-row .static-area,
+body.gdl-pms-appraisal-mode [data-fieldname="competencies"] .grid-heading-row .static-area {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
+    line-height: 1.2 !important;
+    font-size: 10.5px !important;
     overflow: visible !important;
     text-overflow: clip !important;
 }
 
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="weight"] {
-    min-width: 72px !important;
+body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="competency"] {
+    min-width: 82px !important;
 }
 
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="self_score"],
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="self_rating"] {
-    min-width: 92px !important;
+body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="evidence"] {
+    min-width: 74px !important;
 }
 
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="supervisor_score"],
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="supervisor_rating"],
+body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="supervisor_remark"] {
+    min-width: 72px !important;
+}
+
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="reviewer_score"],
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="reviewer_rating"] {
-    min-width: 128px !important;
-}
-
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="evidence"] {
-    min-width: 125px !important;
-}
-
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="supervisor_remark"],
+body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="reviewer_rating"],
 body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="reviewer_remark"] {
-    min-width: 145px !important;
+    min-width: 66px !important;
 }
 
-body.gdl-pms-appraisal-mode:not(.gdl-pms-self-assessment-stage) .grid-row .col[data-fieldname="self_remark"] {
-    min-width: 210px !important;
+.pms-col-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 5;
+    user-select: none;
+}
+
+.pms-col-resizer:hover,
+.pms-col-resizer.is-resizing {
+    background: rgba(37, 99, 235, 0.35);
 }
