@@ -241,10 +241,10 @@ def setup_permissions():
     # PMS Calendar: strictly PMS HR Admin
     _upsert_custom_docperm("PMS Calendar", "PMS HR Admin", {"read": 1, "write": 1, "create": 1, "delete": 1})
 
-    # PERC Case
+    # PERC Case: only PMS HR Admin can create/write/delete; other PMS roles are read-only
     _upsert_custom_docperm("PERC Case", "PMS HR Admin", appraisal_admin_perms)
     for role in ["PMS PERC", "PMS Employee", "PMS Supervisor", "PMS Reviewer", "PMS Supervisor 2"]:
-        _upsert_custom_docperm("PERC Case", role, {"read": 1, "write": 1, "create": 1, "delete": 0, "report": 1})
+        _upsert_custom_docperm("PERC Case", role, {"read": 1, "write": 0, "create": 0, "delete": 0, "report": 1})
 
 def setup_property_setters():
     # Make 'grade_group' on PMS Appraisal read-only

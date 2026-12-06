@@ -5,8 +5,20 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import flt, today
 
+def _is_perc_admin(user=None):
+    if not user:
+        user = frappe.session.user
+    if user == "Administrator":
+        return True
+    roles = set(frappe.get_roles(user))
+    return bool(roles.intersection({"PMS HR Admin", "HR Admin", "HR Manager", "System Manager"}))
+
+
 class PERCCase(Document):
     def validate(self):
+        if not self.flags.ignore_permissions and not _is_perc_admin():
+            frappe.throw("Only HR Admin is allowed to create or modify a PERC Case.")
+
         if not self.is_new() and frappe.db.get_value("PERC Case", self.name, "status") == "Resolved":
             frappe.throw("This PERC Case is already Resolved and cannot be modified.")
 
@@ -33,7 +45,7 @@ def get_permission_query_conditions(user):
     if not user:
         user = frappe.session.user
 
-    if user == "Administrator" or "PMS HR Admin" in frappe.get_roles(user):
+    if _is_perc_admin(user):
         return ""
 
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
@@ -47,8 +59,11 @@ def has_permission(doc, ptype="read", user=None):
     if not user:
         user = frappe.session.user
 
-    if user == "Administrator" or "PMS HR Admin" in frappe.get_roles(user):
+    if _is_perc_admin(user):
         return True
+
+    if ptype != "read":
+        return False
 
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
     if not employee:

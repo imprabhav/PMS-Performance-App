@@ -27,6 +27,16 @@ frappe.ui.form.on("PERC Case", {
 			frappe.user.has_role("HR Manager") ||
 			frappe.user.has_role("System Manager");
 
+		if (!is_hr) {
+			frm.set_intro(
+				__("This PERC Case is read-only. Only HR Admin can update or resolve PERC Cases."),
+				"blue"
+			);
+			frm.disable_form();
+			frm.disable_save();
+			return;
+		}
+
 		if (is_hr) {
 			frm.add_custom_button(
 				__("Resolve PERC Case"),

@@ -1203,6 +1203,51 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 	}
 }
 
+function render_evidence_view_buttons(tg) {
+	if (!tg || !tg.wrapper) return;
+	tg.wrapper.find('[data-fieldname="evidence"] [data-action="clear_attachment"], [data-fieldname="evidence"] .btn-attach').hide();
+
+	const makeViewBtn = (url) => {
+		const safe_url = frappe.utils.escape_html(url);
+		const $btn = $(`<a class="btn btn-xs btn-default pms-view-doc-btn" href="${safe_url}" target="_blank" rel="noopener noreferrer" title="${safe_url}"><i class="fa fa-eye"></i> ${__("View")}</a>`);
+		$btn.on("mousedown pointerdown", function(e) {
+			e.stopImmediatePropagation();
+			e.stopPropagation();
+		});
+		$btn.on("click", function(e) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			e.stopPropagation();
+			window.open(url, "_blank", "noopener,noreferrer");
+		});
+		return $btn;
+	};
+
+	(tg.grid_rows || []).forEach(function(row) {
+		if (!row || !row.wrapper) return;
+		const file_url = row.doc && row.doc.evidence ? String(row.doc.evidence).trim() : "";
+		const $cell = row.wrapper.find('.data-row [data-fieldname="evidence"]').first();
+		if ($cell.length) {
+			$cell.find('.pms-view-doc-btn, .pms-no-doc-label').remove();
+			$cell.find('.static-area, .field-area').hide();
+			$cell.append(file_url ? makeViewBtn(file_url) : `<span class="pms-no-doc-label text-muted">—</span>`);
+		}
+
+		if (row.grid_form && row.grid_form.wrapper) {
+			const $form_ev = row.grid_form.wrapper.find('[data-fieldname="evidence"]');
+			$form_ev.find('[data-action="clear_attachment"], .btn-attach').hide();
+			$form_ev.find('.pms-view-doc-btn').remove();
+			if (file_url) {
+				$form_ev.find('.attached-file-link').hide();
+				const $target = $form_ev.find('.attached-file, .control-input-wrapper').first();
+				if ($target.length) {
+					$target.append(makeViewBtn(file_url));
+				}
+			}
+		}
+	});
+}
+
 function apply_scoring_permissions(frm, app_status, is_supervisor, is_reviewer, is_employee, is_admin) {
 	if (!frm.fields_dict["targets"] || !frm.fields_dict["targets"].grid) return;
 	let tg = frm.fields_dict["targets"].grid;
@@ -1280,20 +1325,21 @@ function apply_scoring_permissions(frm, app_status, is_supervisor, is_reviewer, 
 		} catch(e) {}
 	});
 
-	if (!can_edit_self && tg && tg.wrapper) {
-		const enforceEvidenceViewOnly = function() {
-			tg.wrapper.find('[data-fieldname="evidence"] [data-action="clear_attachment"], [data-fieldname="evidence"] .btn-attach').hide();
-			tg.wrapper.find('[data-fieldname="evidence"] .attached-file-link').each(function() {
-				let href = $(this).attr('href') || '';
-				if (href) {
-					$(this).attr('title', href).text('View Doc');
-				}
-			});
-		};
-		setTimeout(enforceEvidenceViewOnly, 50);
-		tg.wrapper.off('click.pms_ev_ro').on('click.pms_ev_ro', '.grid-row', function() {
-			setTimeout(enforceEvidenceViewOnly, 30);
+	if (tg && tg.wrapper) {
+		tg.wrapper.off('click.pms_ev_view').on('click.pms_ev_view', '.pms-view-doc-btn', function(e) {
+			e.stopPropagation();
 		});
+		if (!can_edit_self) {
+			const applyViewOnly = () => render_evidence_view_buttons(tg);
+			setTimeout(applyViewOnly, 50);
+			tg.wrapper.off('click.pms_ev_ro').on('click.pms_ev_ro', '.grid-row', function() {
+				setTimeout(applyViewOnly, 30);
+			});
+		} else {
+			tg.wrapper.off('click.pms_ev_ro');
+			tg.wrapper.find('[data-fieldname="evidence"] .pms-view-doc-btn, [data-fieldname="evidence"] .pms-no-doc-label').remove();
+			tg.wrapper.find('[data-fieldname="evidence"] .static-area, [data-fieldname="evidence"] .field-area').show();
+		}
 	}
 
 	if (cg) {
@@ -3528,7 +3574,7 @@ frappe.ui.form.on("PMS Target", {
 			grid_row.toggle_enable("self_remark", can_edit_self);
 			grid_row.toggle_enable("evidence", can_edit_self);
 			if (!can_edit_self && grid_row.wrapper) {
-				grid_row.wrapper.find('[data-fieldname="evidence"] [data-action="clear_attachment"], [data-fieldname="evidence"] .btn-attach').hide();
+				setTimeout(() => render_evidence_view_buttons(frm.fields_dict["targets"] && frm.fields_dict["targets"].grid), 30);
 			}
 
 			// Supervisor scoring
