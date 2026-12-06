@@ -166,6 +166,17 @@ class PMSAppraisal(Document):
                 if current_targets != db_targets_formatted:
                     frappe.throw("Direct editing of targets is locked for Approved Performance Plans. Please use the 'Request Amendment' action.")
 
+        # 3b. Lock Supporting Docs (evidence) once Self-Assessment has been submitted
+        if not self.is_new() and self.db_get("appraisal_status") not in (None, "", "Not Activated", "Self-Assessment Pending"):
+            db_ev_map = {
+                r.name: r.evidence
+                for r in frappe.get_all("PMS Target", filters={"parent": self.name}, fields=["name", "evidence"])
+                if r.evidence
+            }
+            for t in self.targets:
+                if t.name in db_ev_map:
+                    t.evidence = db_ev_map[t.name]
+
 
         # 5. Validate that Performance Plan can only be created for an Active / Planning Open cycle
         if self.is_new() and self.cycle:

@@ -94,7 +94,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Grade Group",
-   "options": "All\nPS_CS\nOS_ESP",
+   "options": "",
    "reqd": 1
   },
   {

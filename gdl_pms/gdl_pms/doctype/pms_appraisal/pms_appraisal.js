@@ -1118,10 +1118,12 @@ function toggle_scoring_visibility(frm, is_appraisal) {
 		let show_rev = (app_status.includes("Reviewer") || app_status.includes("PERC") || app_status === "Appraisal Accepted" || app_status === "Finalized & Locked");
 
 		if (is_self) {
+			$('body').addClass('gdl-pms-self-assessment-stage');
 			if (frm.page && frm.page.wrapper) {
 				frm.page.wrapper.addClass('gdl-pms-self-assessment-stage');
 			}
 		} else {
+			$('body').removeClass('gdl-pms-self-assessment-stage');
 			if (frm.page && frm.page.wrapper) {
 				frm.page.wrapper.removeClass('gdl-pms-self-assessment-stage');
 			}
@@ -1279,7 +1281,7 @@ function apply_scoring_permissions(frm, app_status, is_supervisor, is_reviewer, 
 	});
 
 	if (!can_edit_self && tg && tg.wrapper) {
-		setTimeout(function() {
+		const enforceEvidenceViewOnly = function() {
 			tg.wrapper.find('[data-fieldname="evidence"] [data-action="clear_attachment"], [data-fieldname="evidence"] .btn-attach').hide();
 			tg.wrapper.find('[data-fieldname="evidence"] .attached-file-link').each(function() {
 				let href = $(this).attr('href') || '';
@@ -1287,7 +1289,11 @@ function apply_scoring_permissions(frm, app_status, is_supervisor, is_reviewer, 
 					$(this).attr('title', href).text('View Doc');
 				}
 			});
-		}, 50);
+		};
+		setTimeout(enforceEvidenceViewOnly, 50);
+		tg.wrapper.off('click.pms_ev_ro').on('click.pms_ev_ro', '.grid-row', function() {
+			setTimeout(enforceEvidenceViewOnly, 30);
+		});
 	}
 
 	if (cg) {

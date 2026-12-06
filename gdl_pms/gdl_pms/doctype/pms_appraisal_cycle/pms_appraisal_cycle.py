@@ -28,6 +28,10 @@ class PMSAppraisalCycle(Document):
 		if not self.grade_group:
 			self.grade_group = "All"
 
+		valid_groups = ["All"] + frappe.get_all("PMS Grade Group", pluck="name")
+		if self.grade_group not in valid_groups:
+			frappe.throw(_("Invalid Grade Group: {0}. Must be All or an existing PMS Grade Group.").format(self.grade_group))
+
 		if not self.applicable_employees:
 			self.populate_applicable_employees()
 
