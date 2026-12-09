@@ -343,6 +343,28 @@ function validate_appraisal_deadlines(frm) {
 			});
 		}
 	}
+	const plan_dates = [
+		frm.doc.employee_submission_deadline,
+		frm.doc.supervisor_approval_deadline,
+		frm.doc.reviewer_approval_deadline
+	].filter(Boolean).sort();
+	const appraisal_dates = [
+		frm.doc.self_scoring_start_date,
+		frm.doc.self_scoring_end_date,
+		frm.doc.supervisor_appraisal_end_date,
+		frm.doc.reviewer_appraisal_end_date
+	].filter(Boolean).sort();
+	if (plan_dates.length && appraisal_dates.length) {
+		const latest_plan = plan_dates[plan_dates.length - 1];
+		const earliest_appraisal = appraisal_dates[0];
+		if (earliest_appraisal <= latest_plan) {
+			frappe.msgprint({
+				title: __("Validation Warning"),
+				indicator: "orange",
+				message: __("Appraisal Scoring & Review dates cannot overlap with or be before Performance Plan deadlines.")
+			});
+		}
+	}
 }
 
 function fetch_and_render_employees(frm, populate_table) {

@@ -87,13 +87,21 @@ class PMSAppraisalCycle(Document):
 					self.employee_submission_deadline, self.start_date
 				))
 
-		if self.reviewer_approval_deadline and self.end_date:
-			if frappe.utils.getdate(self.reviewer_approval_deadline) > frappe.utils.getdate(self.end_date):
-				frappe.throw(_("Reviewer End Date for Approval for Performance Plan ({0}) cannot be after Cycle End Date ({1})").format(
-					self.reviewer_approval_deadline, self.end_date
+		for field_label, plan_dt in [
+			("Employee End Date for Submission", self.employee_submission_deadline),
+			("Supervisor End Date for Approval", self.supervisor_approval_deadline),
+			("Reviewer End Date for Approval for Performance Plan", self.reviewer_approval_deadline),
+		]:
+			if plan_dt and self.start_date and frappe.utils.getdate(plan_dt) < frappe.utils.getdate(self.start_date):
+				frappe.throw(_("{0} ({1}) cannot be before Cycle Start Date ({2})").format(
+					field_label, plan_dt, self.start_date
+				))
+			if plan_dt and self.end_date and frappe.utils.getdate(plan_dt) > frappe.utils.getdate(self.end_date):
+				frappe.throw(_("{0} ({1}) cannot be after Cycle End Date ({2})").format(
+					field_label, plan_dt, self.end_date
 				))
 
-		# Appraisal scoring deadline validations
+		# Appraisal scoring deadline validations (may extend after Cycle End Date, but must not overlap Performance Plan deadlines)
 		if self.self_scoring_start_date and self.self_scoring_end_date:
 			if frappe.utils.getdate(self.self_scoring_start_date) > frappe.utils.getdate(self.self_scoring_end_date):
 				frappe.throw(_("Self-Scoring Start Date ({0}) cannot be after Employee End Date for Self-Scoring ({1})").format(
@@ -118,10 +126,31 @@ class PMSAppraisalCycle(Document):
 					self.self_scoring_start_date, self.start_date
 				))
 
-		if self.reviewer_appraisal_end_date and self.end_date:
-			if frappe.utils.getdate(self.reviewer_appraisal_end_date) > frappe.utils.getdate(self.end_date):
-				frappe.throw(_("Reviewer End Date for Appraisal Review ({0}) cannot be after Cycle End Date ({1})").format(
-					self.reviewer_appraisal_end_date, self.end_date
+		plan_dates = [
+			frappe.utils.getdate(d)
+			for d in (
+				self.employee_submission_deadline,
+				self.supervisor_approval_deadline,
+				self.reviewer_approval_deadline,
+			)
+			if d
+		]
+		appraisal_dates = [
+			frappe.utils.getdate(d)
+			for d in (
+				self.self_scoring_start_date,
+				self.self_scoring_end_date,
+				self.supervisor_appraisal_end_date,
+				self.reviewer_appraisal_end_date,
+			)
+			if d
+		]
+		if plan_dates and appraisal_dates:
+			latest_plan_date = max(plan_dates)
+			earliest_appraisal_date = min(appraisal_dates)
+			if earliest_appraisal_date <= latest_plan_date:
+				frappe.throw(_("Appraisal Scoring & Review dates ({0}) cannot fall within or before Performance Plan deadlines (latest plan deadline: {1}).").format(
+					earliest_appraisal_date, latest_plan_date
 				))
 
 		# Auto-populate applicable employees on save if empty, new, requested, or if cycle_type/grade_group changed
