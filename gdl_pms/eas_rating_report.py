@@ -78,7 +78,7 @@ def _get_employee_field_set():
 
 
 def _build_report_workbook(cycle=None, branch=None, grade_group=None):
-	template_path = frappe.get_app_path("gdl_pms", "templates", "GDL_EAS_Rating_Report.xlsx")
+	template_path = os.path.join(frappe.get_app_path("gdl_pms"), "templates", "GDL_EAS_Rating_Report.xlsx")
 	if not os.path.exists(template_path):
 		frappe.throw(_("EAS Rating Report template not found at {0}").format(template_path))
 
