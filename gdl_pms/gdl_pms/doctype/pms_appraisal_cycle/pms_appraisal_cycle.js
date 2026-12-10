@@ -103,6 +103,11 @@ frappe.ui.form.on("PMS Appraisal Cycle", {
 			});
 		}, __("Actions"));
 
+		frm.page.add_inner_button(__("Download EAS Rating Report"), function() {
+			const url = `/api/method/gdl_pms.eas_rating_report.download_eas_rating_report?cycle=${encodeURIComponent(frm.doc.name)}`;
+			window.open(url, "_blank");
+		}, __("Actions"));
+
 		// HR Action to bulk activate Appraisal Phase (Self-Rating) for plans under this cycle
 		if (!frm.is_new() && frm.doc.status !== "Draft" && frm.doc.status !== "Closed") {
 			frm.page.add_inner_button(__("Activate Appraisal Phase"), function() {

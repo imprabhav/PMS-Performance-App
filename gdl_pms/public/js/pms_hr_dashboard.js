@@ -413,6 +413,17 @@ gdl_pms.hr_dashboard = {
                             </div>
                             <span class="pms-action-label">Office Reports</span>
                         </div>
+
+                        <div class="pms-action-tile tile-green" data-action="download-eas-report">
+                            <div class="pms-action-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                            </div>
+                            <span class="pms-action-label">EAS Rating Report</span>
+                        </div>
                     </div>
                 </div>
 
@@ -567,6 +578,8 @@ gdl_pms.hr_dashboard = {
                 frappe.set_route('query-report', 'PMS Completion Report');
             } else if (action === 'route-calendar') {
                 frappe.set_route('List', 'PMS Appraisal Cycle');
+            } else if (action === 'download-eas-report') {
+                open_eas_rating_report_dialog();
             } else if (action === 'route-year-plans') {
                 localStorage.setItem('pms_view_mode', 'plan');
                 frappe.route_options = { view_mode: 'plan' };
@@ -634,3 +647,63 @@ gdl_pms.hr_dashboard = {
         });
     }
 };
+
+function open_eas_rating_report_dialog() {
+    frappe.call({
+        method: 'gdl_pms.eas_rating_report.get_eas_report_filter_options',
+        freeze: true,
+        freeze_message: __('Loading report filters...'),
+        callback: function (r) {
+            var data = r.message || {};
+            var cycles = data.cycles || [];
+            var branches = data.branches || [];
+            var grade_groups = data.grade_groups || [];
+
+            var cycle_options = [{ label: __('All Cycles'), value: '' }].concat(
+                cycles.map(function (c) {
+                    var label = (c.cycle_name || c.name) + (c.status ? ' (' + c.status + ')' : '');
+                    return { label: label, value: c.name };
+                })
+            );
+            var default_cycle = (cycles.find(function (c) { return c.status === 'Active'; }) || cycles[0] || {}).name || '';
+
+            var d = new frappe.ui.Dialog({
+                title: __('Generate & Download EAS Rating Report'),
+                fields: [
+                    {
+                        fieldname: 'cycle',
+                        label: __('Appraisal Cycle'),
+                        fieldtype: 'Select',
+                        options: cycle_options,
+                        default: default_cycle
+                    },
+                    {
+                        fieldname: 'branch',
+                        label: __('Office / Branch'),
+                        fieldtype: 'Select',
+                        options: ['All'].concat(branches),
+                        default: 'All'
+                    },
+                    {
+                        fieldname: 'grade_group',
+                        label: __('Grade Group'),
+                        fieldtype: 'Select',
+                        options: ['All'].concat(grade_groups),
+                        default: 'All'
+                    }
+                ],
+                primary_action_label: __('Generate & Download (.xlsx)'),
+                primary_action: function (values) {
+                    var params = new URLSearchParams();
+                    if (values.cycle) params.append('cycle', values.cycle);
+                    if (values.branch && values.branch !== 'All') params.append('branch', values.branch);
+                    if (values.grade_group && values.grade_group !== 'All') params.append('grade_group', values.grade_group);
+                    var url = '/api/method/gdl_pms.eas_rating_report.download_eas_rating_report' + (params.toString() ? '?' + params.toString() : '');
+                    window.open(url, '_blank');
+                    d.hide();
+                }
+            });
+            d.show();
+        }
+    });
+}
