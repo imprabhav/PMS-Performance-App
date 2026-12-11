@@ -21,7 +21,7 @@ def execute(filters=None):
 def get_columns():
 	return [
 		{"fieldname": "sl", "label": _("Sl."), "fieldtype": "Int", "width": 55},
-		{"fieldname": "employee", "label": _("Employee ID"), "fieldtype": "Link", "options": "Employee", "width": 120},
+		{"fieldname": "employee", "label": _("Employee ID"), "fieldtype": "Data", "width": 120},
 		{"fieldname": "employee_name", "label": _("Employee Name"), "fieldtype": "Data", "width": 170},
 		{"fieldname": "grade", "label": _("Grade"), "fieldtype": "Data", "width": 120},
 		{"fieldname": "grade_group", "label": _("Group"), "fieldtype": "Data", "width": 95},
