@@ -1,6 +1,30 @@
 (function () {
     if (typeof window === 'undefined' || !window.frappe) return;
 
+    function ensure_pms_report_sidebar_metadata() {
+        try {
+            if (!frappe.boot) return;
+            var roles = frappe.user_roles || (frappe.boot.user && frappe.boot.user.roles) || [];
+            var is_hr = (frappe.session && frappe.session.user === 'Administrator') || roles.indexOf('PMS HR Admin') !== -1;
+            if (!is_hr) return;
+
+            ['module_sidebars', 'workspace_sidebar_item'].forEach(function (containerKey) {
+                var container = frappe.boot[containerKey];
+                if (!container) return;
+                ['GDL PMS', 'gdl pms'].forEach(function (sbKey) {
+                    var sb = container[sbKey];
+                    if (!sb || !Array.isArray(sb.items)) return;
+                    sb.items.forEach(function (item) {
+                        if (item && item.link_type === 'Report' && item.link_to === 'EAS Rating Report' && !item.report) {
+                            item.report = { report_type: 'Script Report', ref_doctype: 'PMS Appraisal' };
+                        }
+                    });
+                });
+            });
+        } catch (e) {}
+    }
+    ensure_pms_report_sidebar_metadata();
+
     var PMS_DASHBOARD_ROUTES = ['pms-hr', 'pms-reviewer', 'pms-supervisor-2', 'pms-supervisor', 'pms-perc', 'pms-employee'];
 
     function get_pms_target_route() {
