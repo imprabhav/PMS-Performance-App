@@ -435,6 +435,8 @@
             activeItemName = 'PMS Employee Report';
         } else if (r1 === 'PMS Office Report' || r2 === 'pms office report' || pathname.indexOf('/pms-office-report') !== -1) {
             activeItemName = 'PMS Office Report';
+        } else if (r1 === 'EAS Rating Report' || r2 === 'eas rating report' || pathname.indexOf('/eas-rating-report') !== -1) {
+            activeItemName = 'EAS Rating Report';
         }
 
         if (!activeItemName) {

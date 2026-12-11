@@ -403,17 +403,6 @@ gdl_pms.hr_dashboard = {
                             <span class="pms-action-label">PERC Cases List</span>
                         </div>
 
-                        <div class="pms-action-tile tile-purple" data-action="route-dept-report">
-                            <div class="pms-action-icon-box">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2">
-                                    <line x1="18" y1="20" x2="18" y2="10"></line>
-                                    <line x1="12" y1="20" x2="12" y2="4"></line>
-                                    <line x1="6" y1="20" x2="6" y2="14"></line>
-                                </svg>
-                            </div>
-                            <span class="pms-action-label">Office Reports</span>
-                        </div>
-
                         <div class="pms-action-tile tile-green" data-action="download-eas-report">
                             <div class="pms-action-icon-box">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2">

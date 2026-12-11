@@ -77,30 +77,24 @@ def _get_employee_field_set():
 	return {f.fieldname for f in meta.fields}
 
 
-def _build_report_workbook(cycle=None, branch=None, grade_group=None):
-	template_path = os.path.join(frappe.get_app_path("gdl_pms"), "templates", "GDL_EAS_Rating_Report.xlsx")
-	if not os.path.exists(template_path):
-		frappe.throw(_("EAS Rating Report template not found at {0}").format(template_path))
-
-	wb = openpyxl.load_workbook(template_path)
-	ws = wb["EAS Rating Report"]
-
+def get_eas_report_rows(
+	cycle=None,
+	calendar_year=None,
+	branch=None,
+	grade_group=None,
+	appraisal_status=None,
+	perc_case=None,
+):
+	"""Return (cycle_doc, structured_rows) shared by both Script Report and Excel export."""
 	cycle_doc = frappe.get_doc("PMS Appraisal Cycle", cycle) if cycle else None
 
-	# Populate header metadata (rows 3-5)
-	ws["C3"] = int(cycle_doc.calendar_year) if (cycle_doc and str(cycle_doc.calendar_year).isdigit()) else (cycle_doc.calendar_year if cycle_doc else "All")
-	ws["F3"] = branch or "All"
-	ws["C4"] = (cycle_doc.cycle_name or cycle_doc.name) if cycle_doc else "All Cycles"
-	ws["F4"] = grade_group or (cycle_doc.grade_group if cycle_doc and cycle_doc.grade_group else "All")
-	ws["C5"] = getdate(cycle_doc.start_date) if (cycle_doc and cycle_doc.start_date) else None
-	ws["F5"] = getdate(cycle_doc.end_date) if (cycle_doc and cycle_doc.end_date) else None
-
-	# Query PMS Appraisals
 	app_filters = {}
 	if cycle:
 		app_filters["cycle"] = cycle
 	if grade_group and grade_group != "All":
 		app_filters["grade_group"] = grade_group
+	if appraisal_status:
+		app_filters["appraisal_status"] = appraisal_status
 
 	appraisals = frappe.get_all(
 		"PMS Appraisal",
@@ -136,18 +130,16 @@ def _build_report_workbook(cycle=None, branch=None, grade_group=None):
 		for e in frappe.get_all("Employee", filters={"name": ["in", emp_ids]}, fields=emp_query_fields):
 			emp_map[e.name] = e
 
-	# Batch fetch cycles if no single cycle was passed
 	cycle_map = {}
 	cycle_ids = list({a.cycle for a in appraisals if a.cycle})
 	if cycle_ids:
 		for c in frappe.get_all(
 			"PMS Appraisal Cycle",
 			filters={"name": ["in", cycle_ids]},
-			fields=["name", "start_date", "end_date"],
+			fields=["name", "calendar_year", "start_date", "end_date"],
 		):
 			cycle_map[c.name] = c
 
-	# Batch fetch target & competency child scores
 	app_names = [a.name for a in appraisals]
 	targets_by_parent = {}
 	comps_by_parent = {}
@@ -166,24 +158,24 @@ def _build_report_workbook(cycle=None, branch=None, grade_group=None):
 		):
 			comps_by_parent.setdefault(c.parent, []).append(c)
 
-	# Filter by branch if specified
-	filtered_appraisals = []
+	rows = []
+	sl = 0
 	for a in appraisals:
 		emp = emp_map.get(a.employee) or frappe._dict()
+		c_info = cycle_map.get(a.cycle) or frappe._dict()
+
+		if calendar_year and str(c_info.get("calendar_year") or "") != str(calendar_year).strip():
+			continue
+
 		office = emp.get("branch") or emp.get("department") or ""
 		if branch and branch != "All" and office != branch:
 			continue
-		filtered_appraisals.append((a, emp, office))
 
-	# Clear sample rows while keeping row 10 styles to clone
-	_clear_data_rows(ws, start_row=10, max_col=21)
+		perc_flag = "Yes" if a.perc_case else "No"
+		if perc_case and perc_case != "All" and perc_flag != perc_case:
+			continue
 
-	for idx, (a, emp, office) in enumerate(filtered_appraisals, start=1):
-		r = 9 + idx
-		if r > 10:
-			_copy_row_style(ws, 10, r, max_col=21)
-
-		c_info = cycle_map.get(a.cycle) or frappe._dict()
+		sl += 1
 		t_rows = targets_by_parent.get(a.name, [])
 		c_rows = comps_by_parent.get(a.name, [])
 
@@ -221,31 +213,99 @@ def _build_report_workbook(cycle=None, branch=None, grade_group=None):
 		total_score = round(flt(a.total_score), 2) if (has_sup or flt(a.total_score) > 0) else None
 		classification = a.rating_band or (get_band(total_score) if total_score is not None else None)
 		level = BAND_TO_LEVEL.get(classification) if classification else None
-		perc_flag = "Yes" if a.perc_case else "No"
 		remarks = a.reviewer_overall_remarks or a.supervisor_overall_remarks or a.employee_overall_remarks or a.appraisal_status or ""
 
+		rows.append({
+			"sl": sl,
+			"appraisal": a.name,
+			"employee": a.employee,
+			"employee_name": a.employee_name or emp.get("employee_name") or "",
+			"grade": emp.get("grade") or emp.get("designation") or "",
+			"grade_group": a.grade_group or emp.get("grade_group") or "",
+			"office_branch": office,
+			"date_of_joining": getdate(emp.get("date_of_joining")) if emp.get("date_of_joining") else None,
+			"probation_end_date": getdate(emp.get("final_confirmation_date")) if emp.get("final_confirmation_date") else None,
+			"eas_period_from": getdate(c_info.get("start_date")) if c_info.get("start_date") else None,
+			"eas_period_to": getdate(c_info.get("end_date")) if c_info.get("end_date") else None,
+			"target_self": t_self,
+			"target_supervisor": t_sup,
+			"target_reviewer": t_rev,
+			"comp_self": c_self,
+			"comp_supervisor": c_sup,
+			"comp_reviewer": c_rev,
+			"total_eas_score": total_score,
+			"level": level,
+			"classification": classification,
+			"perc_case": perc_flag,
+			"remarks": remarks,
+		})
+
+	return cycle_doc, rows
+
+
+def _build_report_workbook(
+	cycle=None,
+	calendar_year=None,
+	branch=None,
+	grade_group=None,
+	appraisal_status=None,
+	perc_case=None,
+):
+	template_path = os.path.join(frappe.get_app_path("gdl_pms"), "templates", "GDL_EAS_Rating_Report.xlsx")
+	if not os.path.exists(template_path):
+		frappe.throw(_("EAS Rating Report template not found at {0}").format(template_path))
+
+	wb = openpyxl.load_workbook(template_path)
+	ws = wb["EAS Rating Report"]
+
+	cycle_doc, rows = get_eas_report_rows(
+		cycle=cycle,
+		calendar_year=calendar_year,
+		branch=branch,
+		grade_group=grade_group,
+		appraisal_status=appraisal_status,
+		perc_case=perc_case,
+	)
+
+	# Populate header metadata (rows 3-5)
+	year_val = calendar_year or (cycle_doc.calendar_year if cycle_doc else None)
+	ws["C3"] = int(year_val) if (year_val and str(year_val).isdigit()) else (year_val or "All")
+	ws["F3"] = branch or "All"
+	ws["C4"] = (cycle_doc.cycle_name or cycle_doc.name) if cycle_doc else "All Cycles"
+	ws["F4"] = grade_group or (cycle_doc.grade_group if cycle_doc and cycle_doc.grade_group else "All")
+	ws["C5"] = getdate(cycle_doc.start_date) if (cycle_doc and cycle_doc.start_date) else None
+	ws["F5"] = getdate(cycle_doc.end_date) if (cycle_doc and cycle_doc.end_date) else None
+
+	# Clear sample rows while keeping row 10 styles to clone
+	_clear_data_rows(ws, start_row=10, max_col=21)
+
+	for idx, row in enumerate(rows, start=1):
+		r = 9 + idx
+		if r > 10:
+			_copy_row_style(ws, 10, r, max_col=21)
+
 		row_values = [
-			idx,
-			a.employee,
-			a.employee_name or emp.get("employee_name") or "",
-			emp.get("grade") or emp.get("designation") or "",
-			a.grade_group or emp.get("grade_group") or "",
-			office,
-			getdate(emp.get("date_of_joining")) if emp.get("date_of_joining") else None,
-			getdate(emp.get("final_confirmation_date")) if emp.get("final_confirmation_date") else None,
-			getdate(c_info.get("start_date")) if c_info.get("start_date") else None,
-			getdate(c_info.get("end_date")) if c_info.get("end_date") else None,
-			t_self,
-			t_sup,
-			t_rev,
-			c_self,
-			c_sup,
-			c_rev,
-			total_score,
-			level,
-			classification,
-			perc_flag,
-			remarks,
+			row["sl"],
+			row["employee"],
+			row["employee_name"],
+			row["grade"],
+			row["grade_group"],
+			row["office_branch"],
+			row["date_of_joining"],
+			row["probation_end_date"],
+			row["eas_period_from"],
+			row["eas_period_to"],
+			row["target_self"],
+			row["target_supervisor"],
+			row["target_reviewer"],
+			row["comp_self"],
+			row["comp_supervisor"],
+			row["comp_reviewer"],
+			row["total_eas_score"],
+			row["level"],
+			row["classification"],
+			row["perc_case"],
+			row["remarks"],
 		]
 		for col_idx, val in enumerate(row_values, start=1):
 			ws.cell(r, col_idx).value = val
@@ -257,12 +317,56 @@ def _build_report_workbook(cycle=None, branch=None, grade_group=None):
 
 
 @frappe.whitelist()
-def download_eas_rating_report(cycle=None, branch=None, grade_group=None):
+def download_eas_rating_report(
+	cycle=None,
+	calendar_year=None,
+	branch=None,
+	grade_group=None,
+	appraisal_status=None,
+	perc_case=None,
+):
 	"""Generate and stream the GDL EAS Rating Report (.xlsx) for HR Admin."""
 	_ensure_hr_admin()
-	xlsx_bytes = _build_report_workbook(cycle=cycle, branch=branch, grade_group=grade_group)
+	xlsx_bytes = _build_report_workbook(
+		cycle=cycle,
+		calendar_year=calendar_year,
+		branch=branch,
+		grade_group=grade_group,
+		appraisal_status=appraisal_status,
+		perc_case=perc_case,
+	)
 
-	slug = (cycle or "All_Cycles").replace(" ", "_")
+	slug = (cycle or calendar_year or "All_Cycles").replace(" ", "_")
 	frappe.local.response.filename = f"GDL_EAS_Rating_Report_{slug}.xlsx"
 	frappe.local.response.filecontent = xlsx_bytes
 	frappe.local.response.type = "binary"
+
+
+def extend_bootinfo(bootinfo):
+	"""Ensure GDL PMS sidebar Report links carry report metadata on both module_sidebars and workspace_sidebar_item."""
+	try:
+		for container_key in ("module_sidebars", "workspace_sidebar_item"):
+			container = bootinfo.get(container_key)
+			if not isinstance(container, dict):
+				continue
+			for sb_key in ("GDL PMS", "gdl pms"):
+				sb = container.get(sb_key)
+				if not isinstance(sb, dict):
+					continue
+				for item in sb.get("items") or []:
+					if item.get("link_type") == "Report" and item.get("link_to") and not item.get("report"):
+						report_name = item.get("link_to")
+						if frappe.has_permission("Report", "read", report_name):
+							meta = frappe.db.get_value(
+								"Report",
+								report_name,
+								["report_type", "ref_doctype"],
+								as_dict=True,
+							)
+							if meta:
+								item["report"] = {
+									"report_type": meta.report_type,
+									"ref_doctype": meta.ref_doctype,
+								}
+	except Exception:
+		pass
