@@ -187,11 +187,7 @@
     }
 
     function update_existing_home_crumb() {
-        if (!is_pms_notification_context()) return;
-        var homeCrumbA = document.querySelector('.navbar-breadcrumbs li:first-child a, .navbar-breadcrumbs a.pms-home-crumb');
-        if (homeCrumbA) {
-            homeCrumbA.setAttribute('href', '/desk');
-        }
+        // Preserve native Frappe breadcrumb hrefs so parent/previous links are never overwritten to /desk
     }
 
     function patch_not_found() {
@@ -308,40 +304,7 @@
     }
 
     function render_app_grid_button() {
-        if ($('.btn-app-grid').length) return;
-        var $pageTitle = $('.page-head:visible .page-title, .page-title:visible');
-        if (!$pageTitle.length) return;
-
-        var $target = $pageTitle.find('.title-area');
-        if (!$target.length) $target = $pageTitle;
-
-        var $appGridBtn = $(
-            '<button type="button" class="btn-reset btn-app-grid" title="' + __('App Grid / Desktop View') + '" ' +
-            'style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; margin-right: 6px; cursor: pointer; color: var(--text-color); vertical-align: middle;">' +
-                '<svg class="icon icon-md" style="width: 18px; height: 18px; display: block;"><use href="#icon-grid-3x3"></use></svg>' +
-            '</button>'
-        );
-
-        $appGridBtn.hover(
-            function () { $(this).css('background-color', 'var(--bg-gray, #f0f2f5)'); },
-            function () { $(this).css('background-color', 'transparent'); }
-        );
-
-        $appGridBtn.on('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (window.frappe && frappe.set_route) {
-                frappe.set_route('desktop');
-            } else {
-                window.location.href = '/desk/desktop';
-            }
-        });
-
-        if ($target.hasClass('title-area')) {
-            $appGridBtn.insertBefore($target.find('.navbar-breadcrumbs'));
-        } else {
-            $appGridBtn.prependTo($target);
-        }
+        $('.btn-app-grid').remove();
     }
 
     // Capture-phase listener to intercept home icon & desk links inside GDL PMS only
@@ -356,9 +319,6 @@
         if (!targetRoute) return;
 
         var homeEl = e.target.closest(
-            '.navbar-breadcrumbs li:first-child a, ' +
-            '.navbar-breadcrumbs li:first-child, ' +
-            '.pms-home-crumb, ' +
             '.nav-item-home, ' +
             '[data-route="Workspaces"]'
         );
