@@ -521,7 +521,7 @@ def notify_in_app_plan_approved_pending_agreement(appraisal_doc, employee_user):
 
 
 def notify_in_app_perc_requested(appraisal_doc, perc_case_name, justification):
-	"""Employee escalates appraisal to PERC -> notify HR Admin / HR Manager users."""
+	"""Employee escalates appraisal to PERC -> notify HR Admin, Supervisor, and Reviewer."""
 	emp_name = appraisal_doc.get("employee_name") or appraisal_doc.get("employee")
 	emp_id = appraisal_doc.get("employee")
 	title = f"PERC Review Requested: {emp_name}"
@@ -531,7 +531,12 @@ def notify_in_app_perc_requested(appraisal_doc, perc_case_name, justification):
 		f"(Case: {perc_case_name}). Justification: '{justification}'. Please schedule a PERC Committee hearing."
 	)
 	notified = 0
+	seen_users = set()
+
 	for hr_user in get_hr_users():
+		if hr_user in seen_users:
+			continue
+		seen_users.add(hr_user)
 		send_in_app_notification(
 			for_user=hr_user,
 			title=title,
@@ -542,6 +547,28 @@ def notify_in_app_perc_requested(appraisal_doc, perc_case_name, justification):
 			dedupe=False
 		)
 		notified += 1
+
+	sup_user = _get_employee_user_id(appraisal_doc.get("supervisor_snapshot"))
+	rev_user = _get_employee_user_id(appraisal_doc.get("reviewer_snapshot"))
+	lead_desc = (
+		f"{emp_name} ({emp_id}) has requested a formal PERC review for appraisal {appraisal_doc.name} "
+		f"(Case: {perc_case_name}). Justification: '{justification}'."
+	)
+	for lead_user in (sup_user, rev_user):
+		if not lead_user or lead_user in seen_users:
+			continue
+		seen_users.add(lead_user)
+		send_in_app_notification(
+			for_user=lead_user,
+			title=title,
+			description=lead_desc,
+			document_type="PMS Appraisal",
+			document_name=appraisal_doc.name,
+			subject=subject,
+			dedupe=False
+		)
+		notified += 1
+
 	return notified
 
 
