@@ -343,7 +343,22 @@ def download_eas_rating_report(
 
 
 def extend_bootinfo(bootinfo):
-	"""Ensure GDL PMS sidebar Report links carry report metadata on both module_sidebars and workspace_sidebar_item."""
+	"""Ensure GDL PMS sidebar Report links carry report metadata and apply PMS Settings app title/logo."""
+	try:
+		if frappe.db.exists("DocType", "PMS Settings"):
+			app_title = (frappe.db.get_single_value("PMS Settings", "app_title") or "PMS").strip() or "PMS"
+			app_logo = frappe.db.get_single_value("PMS Settings", "app_logo") or "/assets/gdl_pms/pms_logo.svg"
+			for app_entry in bootinfo.get("app_data") or []:
+				if isinstance(app_entry, dict) and app_entry.get("app_name") == "gdl_pms":
+					app_entry["app_title"] = app_title
+					app_entry["app_logo_url"] = app_logo
+			for icon_entry in bootinfo.get("desktop_icons") or []:
+				if isinstance(icon_entry, dict) and (icon_entry.get("name") == "GDL PMS" or icon_entry.get("app") == "gdl_pms"):
+					icon_entry["label"] = app_title
+					icon_entry["logo_url"] = app_logo
+	except Exception:
+		pass
+
 	try:
 		for container_key in ("module_sidebars", "workspace_sidebar_item"):
 			container = bootinfo.get(container_key)

@@ -134,6 +134,7 @@
             remove_sidebar_item('PMS HR', 'PMS HR');
             remove_sidebar_item('Grade Groups', 'PMS Grade Group');
             remove_sidebar_item('Manage Competencies', 'PMS Manage Competencies');
+            remove_sidebar_item('PMS Settings', 'PMS Settings');
         }
         if (is_hr || roles.indexOf('PMS Employee') === -1) {
             remove_sidebar_item('PMS Employee', 'PMS Employee');
@@ -309,7 +310,9 @@
         try {
             var icons = (frappe.boot && frappe.boot.desktop_icons) || [];
             var pmsIcon = icons.find(function (ic) { return ic && (ic.name === 'GDL PMS' || ic.app === 'gdl_pms'); });
-            var logoUrl = (pmsIcon && (pmsIcon.logo_url || pmsIcon.icon_image)) || '/assets/gdl_pms/pms_logo.svg';
+            var apps = (frappe.boot && frappe.boot.app_data) || [];
+            var pmsApp = apps.find(function (ap) { return ap && ap.app_name === 'gdl_pms'; });
+            var logoUrl = (pmsApp && pmsApp.app_logo_url) || (pmsIcon && (pmsIcon.logo_url || pmsIcon.icon_image)) || '/assets/gdl_pms/pms_logo.svg';
             var $headerLogo = $('.body-sidebar .sidebar-header .header-logo, .body-sidebar .standard-sidebar-header .header-logo');
             if ($headerLogo.length) {
                 var $img = $headerLogo.find('img.pms-dynamic-logo');

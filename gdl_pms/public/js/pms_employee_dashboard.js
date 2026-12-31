@@ -814,7 +814,9 @@ window.pms_enhance_top_left_logo = function () {
     var $headers = $('.sidebar-header, .app-switcher, .workspace-sidebar-header, .app-sidebar-header, .desk-sidebar-header, .body-sidebar, .standard-sidebar-header');
     var icons = (frappe.boot && frappe.boot.desktop_icons) || [];
     var pmsIcon = icons.find(function (ic) { return ic && (ic.name === 'GDL PMS' || ic.app === 'gdl_pms'); });
-    var pmsLogoUrl = (pmsIcon && (pmsIcon.logo_url || pmsIcon.icon_image)) || '/assets/gdl_pms/pms_logo.svg';
+    var apps = (frappe.boot && frappe.boot.app_data) || [];
+    var pmsApp = apps.find(function (ap) { return ap && ap.app_name === 'gdl_pms'; });
+    var pmsLogoUrl = (pmsApp && pmsApp.app_logo_url) || (pmsIcon && (pmsIcon.logo_url || pmsIcon.icon_image)) || '/assets/gdl_pms/pms_logo.svg';
 
     $headers.each(function () {
         var $h = $(this);

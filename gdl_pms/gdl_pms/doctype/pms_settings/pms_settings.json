@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "creation": "2026-12-31 17:06:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "app_title",
+  "app_logo"
+ ],
+ "fields": [
+  {
+   "default": "PMS",
+   "fieldname": "app_title",
+   "fieldtype": "Data",
+   "label": "App Title"
+  },
+  {
+   "description": "Upload a PNG, JPG, or SVG icon for the PMS app (shown on Desk and Sidebar). Leave blank to use the default PMS icon.",
+   "fieldname": "app_logo",
+   "fieldtype": "Attach Image",
+   "label": "App Logo"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-31 17:06:00.000000",
+ "modified_by": "Administrator",
+ "module": "GDL PMS",
+ "name": "PMS Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "PMS HR Admin",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
