@@ -14,12 +14,12 @@ app_license = "mit"
 add_to_apps_screen = [
 	{
 		"name": "gdl_pms",
-		"logo": "/assets/gdl_pms/logo_gdl.png",
+		"logo": "/assets/gdl_pms/pms_logo.svg",
 		"title": "PMS",
 		"route": "/desk/pms-hr",
 	}
 ]
-app_logo_url = "/assets/gdl_pms/logo_gdl.png"
+app_logo_url = "/assets/gdl_pms/pms_logo.svg"
 
 # Includes in <head>
 # ------------------
@@ -145,6 +145,9 @@ has_permission = {
 doc_events = {
 	"Employee": {
 		"on_update": "gdl_pms.employee_hooks.auto_assign_roles"
+	},
+	"Desktop Icon": {
+		"validate": "gdl_pms.patches.v1_0.setup_pms_permissions_and_fields.sync_desktop_icon_logo"
 	}
 }
 

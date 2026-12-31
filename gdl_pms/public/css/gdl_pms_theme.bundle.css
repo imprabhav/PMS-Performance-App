@@ -64,24 +64,15 @@ body.gdl-pms-active .standard-sidebar-header .header-logo {
     justify-content: center !important;
     width: 26px !important;
     height: 26px !important;
-    content: url("/assets/gdl_pms/logo_gdl.png") !important;
     object-fit: contain !important;
 }
 
-body.gdl-pms-active .sidebar-header .header-logo *,
-body.gdl-pms-active .standard-sidebar-header .header-logo * {
-    display: none !important;
-}
-
-/* Override standard initial letter avatar circle with GDL logo during PMS */
-body.gdl-pms-active .sidebar-header-avatar,
-body.gdl-pms-active .sidebar-brand-icon,
-body.gdl-pms-active span.avatar-frame[title*="GDL"],
-body.gdl-pms-active .sidebar-header .avatar-frame {
-    background-image: url("/assets/gdl_pms/logo_gdl.png") !important;
-    background-size: contain !important;
-    background-repeat: no-repeat !important;
-    background-position: center !important;
+body.gdl-pms-active .sidebar-header .header-logo img,
+body.gdl-pms-active .standard-sidebar-header .header-logo img {
+    width: 26px !important;
+    height: 26px !important;
+    object-fit: contain !important;
+    border-radius: 6px !important;
 }
 
 /* --- SIDEBAR BEAUTIFICATION & ICONS --- */

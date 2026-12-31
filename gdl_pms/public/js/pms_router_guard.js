@@ -305,6 +305,21 @@
 
     function render_app_grid_button() {
         $('.btn-app-grid').remove();
+        if (!is_pms_notification_context()) return;
+        try {
+            var icons = (frappe.boot && frappe.boot.desktop_icons) || [];
+            var pmsIcon = icons.find(function (ic) { return ic && (ic.name === 'GDL PMS' || ic.app === 'gdl_pms'); });
+            var logoUrl = (pmsIcon && (pmsIcon.logo_url || pmsIcon.icon_image)) || '/assets/gdl_pms/pms_logo.svg';
+            var $headerLogo = $('.body-sidebar .sidebar-header .header-logo, .body-sidebar .standard-sidebar-header .header-logo');
+            if ($headerLogo.length) {
+                var $img = $headerLogo.find('img.pms-dynamic-logo');
+                if (!$img.length) {
+                    $headerLogo.empty().append('<img class="pms-dynamic-logo" src="' + frappe.utils.escape_html(logoUrl) + '" alt="PMS" style="width:26px;height:26px;object-fit:contain;border-radius:6px;display:block;">');
+                } else if ($img.attr('src') !== logoUrl) {
+                    $img.attr('src', logoUrl);
+                }
+            }
+        } catch (e) {}
     }
 
     // Capture-phase listener to intercept home icon & desk links inside GDL PMS only

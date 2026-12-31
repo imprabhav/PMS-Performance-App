@@ -812,6 +812,10 @@ window.pms_enhance_top_left_logo = function () {
 
     // 1. Sidebar Top Left Brand / Logo
     var $headers = $('.sidebar-header, .app-switcher, .workspace-sidebar-header, .app-sidebar-header, .desk-sidebar-header, .body-sidebar, .standard-sidebar-header');
+    var icons = (frappe.boot && frappe.boot.desktop_icons) || [];
+    var pmsIcon = icons.find(function (ic) { return ic && (ic.name === 'GDL PMS' || ic.app === 'gdl_pms'); });
+    var pmsLogoUrl = (pmsIcon && (pmsIcon.logo_url || pmsIcon.icon_image)) || '/assets/gdl_pms/pms_logo.svg';
+
     $headers.each(function () {
         var $h = $(this);
         var $avatar = $h.find('.avatar-frame, .avatar, .header-logo, .sidebar-image, .sidebar-brand-icon').first();
@@ -821,7 +825,7 @@ window.pms_enhance_top_left_logo = function () {
                 'background-color': 'transparent',
                 'border': 'none',
                 'box-shadow': 'none'
-            }).html('<img src="/assets/gdl_pms/logo_gdl.png" class="pms-top-logo" alt="GDL PMS Logo" style="height:32px; width:auto; max-width:38px; object-fit:contain; border-radius:6px; display:block;">');
+            }).html('<img src="' + frappe.utils.escape_html(pmsLogoUrl) + '" class="pms-top-logo" alt="PMS Logo" style="height:32px; width:auto; max-width:38px; object-fit:contain; border-radius:6px; display:block;">');
         }
     });
 
@@ -829,8 +833,8 @@ window.pms_enhance_top_left_logo = function () {
     var $navBrand = $('.navbar-brand, .app-logo').first();
     if ($navBrand.length) {
         var $brandImg = $navBrand.find('img').first();
-        if ($brandImg.length && $brandImg.attr('src') !== '/assets/gdl_pms/logo_gdl.png') {
-            $brandImg.attr('src', '/assets/gdl_pms/logo_gdl.png');
+        if ($brandImg.length && $brandImg.attr('src') !== pmsLogoUrl) {
+            $brandImg.attr('src', pmsLogoUrl);
         }
     }
 };

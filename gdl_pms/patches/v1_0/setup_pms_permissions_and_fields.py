@@ -377,3 +377,20 @@ def sync_pms_desktop_icons():
             if frappe.db.exists("Role", r):
                 doc.append("roles", {"role": r})
         doc.save(ignore_permissions=True)
+
+    # Ensure root app Desktop Icon and Workspace Sidebar display "PMS" and preserve uploaded icon_image
+    if frappe.db.exists("Desktop Icon", "GDL PMS"):
+        icon_image = frappe.db.get_value("Desktop Icon", "GDL PMS", "icon_image")
+        target_logo = icon_image or "/assets/gdl_pms/pms_logo.svg"
+        frappe.db.set_value("Desktop Icon", "GDL PMS", {"label": "PMS", "logo_url": target_logo}, update_modified=False)
+    if frappe.db.exists("Workspace Sidebar", "GDL PMS"):
+        frappe.db.set_value("Workspace Sidebar", "GDL PMS", "title", "PMS", update_modified=False)
+
+
+def sync_desktop_icon_logo(doc, method=None):
+    """Sync uploaded Icon Image (Attach) to Logo URL for the PMS Desktop Icon."""
+    if doc.app == "gdl_pms" and (doc.name == "GDL PMS" or not doc.get("parent_icon")):
+        if doc.get("icon_image"):
+            doc.logo_url = doc.icon_image
+        elif not doc.get("logo_url") or str(doc.logo_url).startswith("/files/") or str(doc.logo_url).startswith("/private/files/"):
+            doc.logo_url = "/assets/gdl_pms/pms_logo.svg"
