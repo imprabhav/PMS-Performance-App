@@ -89,13 +89,13 @@ body.gdl-pms-active .sidebar-header .avatar-frame {
     padding-top: 15px !important;
 }
 
-.sidebar-item-container {
+body.gdl-pms-active .sidebar-item-container {
     margin-bottom: 4px !important;
     border-radius: 10px !important;
     transition: all 0.2s ease-in-out !important;
 }
 
-.standard-sidebar-item .item-anchor {
+body.gdl-pms-active .standard-sidebar-item .item-anchor {
     height: 36px !important;
     min-height: 36px !important;
     display: flex !important;
@@ -104,11 +104,11 @@ body.gdl-pms-active .sidebar-header .avatar-frame {
     gap: 0 !important;
 }
 
-.sidebar-item-container .sidebar-item-icon,
-.standard-sidebar-item .sidebar-item-icon,
-.item-anchor .sidebar-item-icon,
-.sidebar-child-item .sidebar-item-icon,
-.nested-container .sidebar-item-icon {
+body.gdl-pms-active .sidebar-item-container .sidebar-item-icon,
+body.gdl-pms-active .standard-sidebar-item .sidebar-item-icon,
+body.gdl-pms-active .item-anchor .sidebar-item-icon,
+body.gdl-pms-active .sidebar-child-item .sidebar-item-icon,
+body.gdl-pms-active .nested-container .sidebar-item-icon {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -126,11 +126,11 @@ body.gdl-pms-active .sidebar-header .avatar-frame {
     object-fit: contain !important;
 }
 
-.sidebar-item-container .sidebar-item-icon svg,
-.standard-sidebar-item .sidebar-item-icon svg,
-.item-anchor .sidebar-item-icon svg,
-.sidebar-item-container svg.icon,
-.standard-sidebar-item svg.icon {
+body.gdl-pms-active .sidebar-item-container .sidebar-item-icon svg,
+body.gdl-pms-active .standard-sidebar-item .sidebar-item-icon svg,
+body.gdl-pms-active .item-anchor .sidebar-item-icon svg,
+body.gdl-pms-active .sidebar-item-container svg.icon,
+body.gdl-pms-active .standard-sidebar-item svg.icon {
     width: 20px !important;
     height: 20px !important;
     min-width: 20px !important;

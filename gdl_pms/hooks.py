@@ -1,5 +1,5 @@
 app_name = "gdl_pms"
-app_title = "GDL PMS"
+app_title = "PMS"
 app_publisher = "GDL"
 app_description = "GDL PMS"
 app_email = "admin@gdl.com"
@@ -15,7 +15,7 @@ add_to_apps_screen = [
 	{
 		"name": "gdl_pms",
 		"logo": "/assets/gdl_pms/logo_gdl.png",
-		"title": "GDL PMS",
+		"title": "PMS",
 		"route": "/desk/pms-hr",
 	}
 ]
