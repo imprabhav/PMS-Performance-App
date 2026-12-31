@@ -26,7 +26,7 @@ app_logo_url = "/assets/gdl_pms/pms_logo.svg"
 
 # include js, css files in header of desk.html
 app_include_css = [
-	"/assets/gdl_pms/css/gdl_pms_theme.bundle.css",
+	"/assets/gdl_pms/css/gdl_pms_theme.bundle.css?v=2026123101",
 	"/assets/gdl_pms/css/gdl_pms.css?v=2026120602"
 ]
 app_include_js = [
