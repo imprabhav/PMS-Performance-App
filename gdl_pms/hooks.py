@@ -30,12 +30,12 @@ app_include_css = [
 	"/assets/gdl_pms/css/gdl_pms.css?v=2026120602"
 ]
 app_include_js = [
-	"/assets/gdl_pms/js/pms_employee_dashboard.js?v=2026112901",
+	"/assets/gdl_pms/js/pms_employee_dashboard.js?v=2026123101",
 	"/assets/gdl_pms/js/pms_supervisor_dashboard.js?v=2026112901",
 	"/assets/gdl_pms/js/pms_reviewer_dashboard.js?v=2026112902",
 	"/assets/gdl_pms/js/pms_hr_dashboard.js?v=2026112901",
 	"/assets/gdl_pms/js/pms_supervisor_2_dashboard.js?v=2026112804",
-	"/assets/gdl_pms/js/pms_router_guard.js?v=2026121701"
+	"/assets/gdl_pms/js/pms_router_guard.js?v=2026123101"
 ]
 
 # include js, css files in header of web template

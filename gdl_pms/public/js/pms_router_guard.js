@@ -313,14 +313,19 @@
             var apps = (frappe.boot && frappe.boot.app_data) || [];
             var pmsApp = apps.find(function (ap) { return ap && ap.app_name === 'gdl_pms'; });
             var logoUrl = (pmsApp && pmsApp.app_logo_url) || (pmsIcon && (pmsIcon.logo_url || pmsIcon.icon_image)) || '/assets/gdl_pms/pms_logo.svg';
+            var appTitle = (pmsApp && pmsApp.app_title) || 'PMS';
             var $headerLogo = $('.body-sidebar .sidebar-header .header-logo, .body-sidebar .standard-sidebar-header .header-logo');
             if ($headerLogo.length) {
                 var $img = $headerLogo.find('img.pms-dynamic-logo');
                 if (!$img.length) {
-                    $headerLogo.empty().append('<img class="pms-dynamic-logo" src="' + frappe.utils.escape_html(logoUrl) + '" alt="PMS" style="width:26px;height:26px;object-fit:contain;border-radius:6px;display:block;">');
+                    $headerLogo.empty().append('<img class="pms-dynamic-logo" src="' + frappe.utils.escape_html(logoUrl) + '" alt="' + frappe.utils.escape_html(appTitle) + '" style="width:26px;height:26px;object-fit:contain;border-radius:6px;display:block;">');
                 } else if ($img.attr('src') !== logoUrl) {
                     $img.attr('src', logoUrl);
                 }
+            }
+            var $headerTitle = $('.body-sidebar .sidebar-header .header-title, .body-sidebar .standard-sidebar-header .header-title');
+            if ($headerTitle.length && $headerTitle.text().trim() !== appTitle) {
+                $headerTitle.text(appTitle);
             }
         } catch (e) {}
     }

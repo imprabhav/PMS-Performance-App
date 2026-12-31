@@ -227,6 +227,10 @@ def _sync_gdl_pms_module_sidebar(sidebar_entry):
     if new_items:
         sidebar_entry["header_icon"] = data.get("header_icon", "layers")
         sidebar_entry["items"] = new_items
+        pms_title = None
+        if frappe.db.exists("DocType", "PMS Settings"):
+            pms_title = frappe.db.get_single_value("PMS Settings", "app_title")
+        sidebar_entry["label"] = (pms_title or "PMS").strip() or "PMS"
 
 
 def set_user_default_workspace(doc, method=None):
